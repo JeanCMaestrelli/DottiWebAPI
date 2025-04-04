@@ -74,7 +74,8 @@ namespace DottiWebAPI.Repository.Lookups
                         "CTELAS,CPERFILXTELAS " +
                         "where " +
                         "CTELAS.CODTELA = CPERFILXTELAS.CODTELA and " +
-                        $"CPERFILXTELAS.CODPERFIL = '{codperfil}' and CTELAS.TELA = '{tela.ToUpper()}'";
+                        $"CPERFILXTELAS.CODPERFIL = '{codperfil}' and CTELAS.TELA = '{tela.ToUpper()}' " +
+                        $"order by CTELAS.TELA";
 
                     var result = connection.Query<TelasDTO>(query);
 
@@ -151,7 +152,7 @@ namespace DottiWebAPI.Repository.Lookups
                         "CTELAS.CODTELA = CPERFILXTELAS.CODTELA and " +
                         "CPERFILXTELAS.CODPERFIL = CPERFILACESSO.CODPERFIL and " +
                         $"CPERFILXTELAS.CODPERFIL = '{codperfil}' " +
-                        "order by CPERFILACESSO.CODPERFIL,CTELAS.CODTELA";
+                        "order by CTELAS.TELA";
 
                     var result = connection.Query<TelasDTO>(query);
 

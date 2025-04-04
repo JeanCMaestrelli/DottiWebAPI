@@ -46,6 +46,20 @@ builder.Services.AddScoped<LookupsInterface, LookupsRepository>();
 builder.Services.AddScoped<LoginInterface, LoginRepositoty>();
 builder.Services.AddScoped<UsuariosInterface, UsuariosRepository>();
 builder.Services.AddScoped<AcessoTelasInterface, AcessoTelasRepository>();
+builder.Services.AddScoped<ImpostoInterface, ImpostosRepository>();
+builder.Services.AddScoped<SociosInterface, SociosRepository>();
+builder.Services.AddScoped<BancosInterface, BancosRepository>();
+builder.Services.AddScoped<RendimentosInterface, RendimentoRepository>();
+builder.Services.AddScoped<GruposInterface, GruposRepository>();
+builder.Services.AddScoped<NucleosInterface, NucleosRepository>();
+builder.Services.AddScoped<ProvisoesInterface, ProvisoesRepository>();
+builder.Services.AddScoped<AdiantamentosInterface, AdiantamentosRepository>();
+builder.Services.AddScoped<TiposInterface, TiposRepository>();
+builder.Services.AddScoped<CpjInterface, CpjRepository>();
+builder.Services.AddScoped<CGerencialInterface, CGerencialRepository>();
+builder.Services.AddScoped<CdeparaInterface, CdeparaRepository>();
+builder.Services.AddScoped<RetencoesInterface, RetencoesRepository>();
+
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();

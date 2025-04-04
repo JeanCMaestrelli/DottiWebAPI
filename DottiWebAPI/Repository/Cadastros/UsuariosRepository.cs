@@ -28,8 +28,9 @@ namespace DottiWebAPI.Repository.Login
             {
                 try
                 {
-                    var query = "update CUsuarios set CODPERFIL = @CODPERFIL, NOME = @NOME, WHATS = @WHATS, EMAIL = @EMAIL, " +
-                        "ATIVO = @ATIVO, ";
+                    var query = "update CUsuarios set " +
+                        "CODPERFIL = @CODPERFIL, NOME = @NOME, " +
+                        "CODUSUARIOALT = @CODUSUARIOALT , ATIVO = @ATIVO, ";
 
                     if(Usuarios.LOGIN != null && Usuarios.LOGIN != "")
                     {
@@ -42,24 +43,14 @@ namespace DottiWebAPI.Repository.Login
                      
                     query += " DTALTERACAO = @DTALTERACAO where CODUSUARIOS = @CODUSUARIOS";
 
-                    if (_environment.IsDevelopment())
-                    {
-                        var dtc = Usuarios.DTCRIACAO.Split('/');
-                        Usuarios.DTCRIACAO = $"{dtc[2]}/{dtc[1]}/{dtc[0]}";
-
-                        var dta = Usuarios.DTALTERACAO.Split('/');
-                        Usuarios.DTALTERACAO = $"{dta[2]}/{dta[1]}/{dta[0]}";
-                    }
-
                     var usuario = new
                     {
                         CODUSUARIOS = Usuarios.CODUSUARIOS,
                         CODPERFIL = Usuarios.CODPERFIL,
                         NOME = Usuarios.NOME.ToUpper(),
-                        WHATS = Usuarios.WHATS,
-                        EMAIL = Usuarios.EMAIL,
                         ATIVO = Usuarios.ATIVO,
                         DTALTERACAO = Usuarios.DTALTERACAO,
+                        CODUSUARIOALT = Usuarios.CODUSUARIOALT
                     };
 
                     var result = connection.Execute(query, usuario);
@@ -93,30 +84,19 @@ namespace DottiWebAPI.Repository.Login
                 try
                 {
                     var query = "insert into CUsuarios " +
-                        "(CODPERFIL,NOME,WHATS,EMAIL,LOGIN,SENHA,ATIVO,DTCRIACAO,DTALTERACAO) " +
+                        "(CODPERFIL,NOME,LOGIN,SENHA,ATIVO,DTCRIACAO,CODUSUARIOCAD) " +
                         "values " +
-                        "(@CODPERFIL,@NOME,@WHATS,@EMAIL,@LOGIN,@SENHA,@ATIVO,@DTCRIACAO,@DTALTERACAO)";
-
-                    if (_environment.IsDevelopment())
-                    {
-                        var dtc = Usuarios.DTCRIACAO.Split('/');
-                        Usuarios.DTCRIACAO = $"{dtc[2]}/{dtc[1]}/{dtc[0]}";
-
-                        var dta = Usuarios.DTALTERACAO.Split('/');
-                        Usuarios.DTALTERACAO = $"{dta[2]}/{dta[1]}/{dta[0]}";
-                    }
+                        "(@CODPERFIL,@NOME,@LOGIN,@SENHA,@ATIVO,@DTCRIACAO,@CODUSUARIOCAD)";
 
                     var usuario = new
                     {
                         CODPERFIL = Usuarios.CODPERFIL,
                         NOME = Usuarios.NOME.ToUpper(),
-                        WHATS = Usuarios.WHATS,
-                        EMAIL = Usuarios.EMAIL,
                         LOGIN = Usuarios.LOGIN,
                         SENHA = Usuarios.SENHA,
                         ATIVO = Usuarios.ATIVO,
                         DTCRIACAO = Usuarios.DTCRIACAO,
-                        DTALTERACAO = Usuarios.DTALTERACAO,
+                        CODUSUARIOCAD = Usuarios.CODUSUARIOCAD
                     };
 
                     var result = connection.Execute(query, usuario);
