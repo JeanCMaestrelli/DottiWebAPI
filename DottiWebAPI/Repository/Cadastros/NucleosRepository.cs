@@ -74,12 +74,13 @@ namespace DottiWebAPI.Repository.Login
                 try
                 {
                     var query = "insert into CNucleos " +
-                        "(NUCLEO,DESCRICAO,ATIVO,CODUSUARIOCAD,DTCRIACAO) " +
+                        "(CODNUCLEO,NUCLEO,DESCRICAO,ATIVO,CODUSUARIOCAD,DTCRIACAO) " +
                         "values " +
-                        "(@NUCLEO,@DESCRICAO,@ATIVO,@CODUSUARIOCAD,@DTCRIACAO)";
+                        "(@CODNUCLEO,@NUCLEO,@DESCRICAO,@ATIVO,@CODUSUARIOCAD,@DTCRIACAO)";
 
                     var tipo = new
                     {
+                        CODNUCLEO = Nucleos.CODNUCLEO,
                         NUCLEO = Nucleos.NUCLEO,
                         DESCRICAO = Nucleos.DESCRICAO,
                         ATIVO = Nucleos.ATIVO,

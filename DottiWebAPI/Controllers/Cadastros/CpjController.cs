@@ -36,6 +36,32 @@ namespace DottiWebAPI.Controllers
             }
         }
 
+        [HttpGet]
+        [Route("getallCpjFillObject")]
+        [Authorize]
+        public ActionResult<string> getallCpjFillObject()
+        {
+
+            var Cpj = _CadCpj.GetAllCpj();
+
+            if (Cpj.IsOk)
+            {
+                var autocomplete = new List<object>();
+
+                foreach (var cpj in Cpj.Data)
+                {
+                    autocomplete.Add(new { CPJ = cpj.CPJ, DESCRICAO = cpj.DESCRICAO, CODCPJ = cpj.CODCPJ });
+
+                }
+
+                return Ok(new { cpj = autocomplete });
+            }
+            else
+            {
+                return BadRequest(new { message = Cpj.Error });
+            }
+        }
+
         [HttpPost]
         [Route("cadCpj")]
         [Authorize]

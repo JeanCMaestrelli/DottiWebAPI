@@ -36,6 +36,24 @@ namespace DottiWebAPI.Controllers
             }
         }
 
+        [HttpGet]
+        [Route("sincronizarContas")]
+        [Authorize]
+        public ActionResult<CdeparaDTO> sincronizarContas()
+        {
+
+            var Cdepara = _CadCdepara.SincronizarContas();
+
+            if (Cdepara.IsOk)
+            {
+                return Ok(new { Cdepara = Cdepara.IsOk });
+            }
+            else
+            {
+                return BadRequest(new { message = Cdepara.Error });
+            }
+        }
+
         [HttpPost]
         [Route("cadCdepara")]
         [Authorize]

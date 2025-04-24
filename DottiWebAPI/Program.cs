@@ -11,6 +11,8 @@ using DottiWebAPI.Interfaces.Cadastros;
 using DottiWebAPI.Interfaces.Lookups;
 using DottiWebAPI.Repository.Cadastros;
 using DottiWebAPI.Repository.Lookups;
+using System.Reflection;
+using GestãoAluguel.AutoMapper;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -42,6 +44,7 @@ builder.Services.AddAuthentication(configureOptions: x =>
 builder.Services.AddSingleton<ConfigToken>();
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddSingleton<DapperContext>();
+
 builder.Services.AddScoped<LookupsInterface, LookupsRepository>();
 builder.Services.AddScoped<LoginInterface, LoginRepositoty>();
 builder.Services.AddScoped<UsuariosInterface, UsuariosRepository>();
@@ -59,8 +62,10 @@ builder.Services.AddScoped<CpjInterface, CpjRepository>();
 builder.Services.AddScoped<CGerencialInterface, CGerencialRepository>();
 builder.Services.AddScoped<CdeparaInterface, CdeparaRepository>();
 builder.Services.AddScoped<RetencoesInterface, RetencoesRepository>();
+builder.Services.AddScoped<ContasReceberInterface, ContasReceberRepository>();
+builder.Services.AddScoped<ContasPagarInterface, ContasPagarRepository>();
 
-
+builder.Services.AddAutoMapper(typeof(AutoMapperProfile));
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
@@ -112,6 +117,7 @@ builder.Services.AddCors(options =>
             .AllowAnyMethod();
     });
 });
+
 
 var app = builder.Build();
 app.UseCors(Allow);

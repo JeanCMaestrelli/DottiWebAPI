@@ -172,7 +172,8 @@ namespace DottiWebAPI.Repository.Login
                 {
                     var query = "update CSOCIOS set " +
                         "NOME = @NOME, EMAIL = @EMAIL, DATAINICIO = @DATAINICIO, " +
-                        "ATIVO = @ATIVO, DTALTERACAO = @DTALTERACAO, CODUSUARIOALT = @CODUSUARIOALT " +
+                        "ATIVO = @ATIVO, ADIANTAMENTO = @ADIANTAMENTO, " +
+                        "DTALTERACAO = @DTALTERACAO, CODUSUARIOALT = @CODUSUARIOALT " +
                         "where CODSOCIO = @CODSOCIO";
 
                     var socio = new
@@ -183,7 +184,8 @@ namespace DottiWebAPI.Repository.Login
                         DATAINICIO = Convert.ToDateTime(Socios.DATAINICIO),
                         ATIVO = Socios.ATIVO,
                         DTALTERACAO = DateTime.Now,
-                        CODUSUARIOALT = Socios.CODUSUARIOALT
+                        CODUSUARIOALT = Socios.CODUSUARIOALT,
+                        ADIANTAMENTO = Socios.ADIANTAMENTO
                     };
 
                     var result = connection.Execute(query, socio);
@@ -224,9 +226,9 @@ namespace DottiWebAPI.Repository.Login
                 try
                 {
                     var query = "insert into CSocios " +
-                        "(NOME,EMAIL,DATAINICIO,ATIVO,DTCRIACAO,CODUSUARIOCAD) " +
+                        "(NOME,EMAIL,DATAINICIO,ATIVO,DTCRIACAO,CODUSUARIOCAD,ADIANTAMENTO) " +
                         "values " +
-                        "(@NOME,@EMAIL,@DATAINICIO,@ATIVO,@DTCRIACAO,@CODUSUARIOCAD); " +
+                        "(@NOME,@EMAIL,@DATAINICIO,@ATIVO,@DTCRIACAO,@CODUSUARIOCAD,@ADIANTAMENTO); " +
                         "SELECT SCOPE_IDENTITY() AS CODSOCIO;";
 
                     var socio = new
@@ -236,7 +238,8 @@ namespace DottiWebAPI.Repository.Login
                         DATAINICIO = Convert.ToDateTime(Socios.DATAINICIO),
                         ATIVO = Socios.ATIVO,
                         DTCRIACAO = DateTime.Now,
-                        CODUSUARIOCAD = Socios.CODUSUARIOCAD
+                        CODUSUARIOCAD = Socios.CODUSUARIOCAD,
+                        ADIANTAMENTO = Socios.ADIANTAMENTO
                     };
 
                     int newCodSocio = connection.QuerySingle<int>(query, socio);
@@ -420,7 +423,7 @@ namespace DottiWebAPI.Repository.Login
                 try
                 {
                     string query = $"select codsocio,nome,email," +
-                        $"FORMAT(datainicio, 'dd/MM/yyyy') as datainicio,ativo " +
+                        $"FORMAT(datainicio, 'dd/MM/yyyy') as datainicio,ativo,adiantamento " +
                         $"from CSOCIOS order by codsocio";
 
                     var result = connection.Query<SociosDTO>(query);

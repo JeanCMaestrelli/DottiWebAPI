@@ -13,6 +13,7 @@ namespace DottiWebAPI.DTOs
         public string? DTCRIACAO { get; set; }
         public int CODUSUARIOALT { get; set; }
         public string? DTALTERACAO { get; set; }
+        public bool ADIANTAMENTO { get; set; }
         public List<ParticipacaoDTO>? PARTICIPACAO { get; set; }
     }
 }

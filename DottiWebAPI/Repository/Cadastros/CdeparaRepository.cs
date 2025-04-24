@@ -7,6 +7,11 @@ using Dapper;
 using System.Collections.Generic;
 using DottiWebAPI.Interfaces.Cadastros;
 using Microsoft.Data.SqlClient;
+using MySql.Data.MySqlClient;
+using AutoMapper;
+using System.Text;
+using DottiWebAPI.Services;
+using System.Transactions;
 
 
 namespace DottiWebAPI.Repository.Login
@@ -14,10 +19,12 @@ namespace DottiWebAPI.Repository.Login
     public class CdeparaRepository : CdeparaInterface
     {
         private readonly DapperContext _context;
+        private readonly IMapper _mapper;
 
-        public CdeparaRepository(DapperContext context)
+        public CdeparaRepository(DapperContext context, IMapper mapper)
         {
             _context = context;
+            _mapper = mapper;
         }
 
         public ResponseDto AtualizarCdepara(CdeparaDTO Cdepara)
@@ -178,6 +185,109 @@ namespace DottiWebAPI.Repository.Login
                         IsOk = false,
                         Error = $"{e.Message} \n\n StackTrace: {e.StackTrace}",
                     };
+                }
+            }
+        }
+
+        public ResponseDto SincronizarContas()
+        {
+
+            string query = "SELECT * FROM tab_conta order by codigo";
+
+            string erro = "";
+
+            using (var connectionMDB = _context.MariaDBConnection())
+            {
+                try
+                {
+                    var result = connectionMDB.Query<CpjMariaDbDTO>(query);
+
+                    var CpjMDB = _mapper.Map<List<CpjDTO>>(result);
+
+                    using (var connectionSQL = _context.CreateConnection())
+                    {
+                        try 
+                        {
+                            query = $"select * from CCPJ order by CODCPJ";
+
+                            var CpjSQL = connectionSQL.Query<CpjDTO>(query);
+
+                            if (CpjMDB.Count() > 0)
+                            {
+                                foreach (var item in CpjMDB)
+                                {
+                                    var exists = CpjSQL.FirstOrDefault(x => x.CODCPJ == item.CODCPJ);
+
+                                    if (exists != null)
+                                    {
+                                        if (exists.CPJ != item.CPJ ||
+                                            Helper.Normalizar(exists.DESCRICAO).ToUpper() != Helper.Normalizar(item.DESCRICAO).ToUpper())
+                                        {
+
+                                            item.CODUSUARIOALT = "1";
+                                            item.DTALTERACAO = DateTime.Now.ToString("dd-MM-yyyy HH:mm:ss");
+
+                                            query = "UPDATE CCPJ SET CPJ = @CPJ, DESCRICAO = @DESCRICAO, " +
+                                                "CODUSUARIOALT = @CODUSUARIOALT, DTALTERACAO = @DTALTERACAO " +
+                                                "WHERE CODCPJ = @CODCPJ";
+                                            var res = connectionSQL.Execute(query, item);
+                                        }
+                                    }
+                                    else
+                                    {
+                                        try
+                                        {
+                                            query = "INSERT INTO CCPJ (CODCPJ, CPJ, DESCRICAO, ATIVO, CODUSUARIOCAD, DTCRIACAO) " +
+                                                "VALUES (@CODCPJ, @CPJ, @DESCRICAO, @ATIVO, @CODUSUARIOCAD, @DTCRIACAO)";
+
+                                            DateTime A = Convert.ToDateTime(item.DTCRIACAO);
+
+                                            item.DTCRIACAO = A.ToString("yyyy-MM-dd HH:mm:ss");
+
+                                            var res = connectionSQL.Execute(query, item);
+                                        }
+                                        catch (Exception ex)
+                                        {
+                                            erro = ex.Message;
+                                        }
+                                        
+                                    }
+                                }
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            return new ResponseDto
+                            {
+                                IsOk = false,
+                                Error = ex.Message,
+                            };
+                        }
+                        finally
+                        {
+                            connectionSQL.Close();
+                            connectionSQL.Dispose();
+                        }
+
+                    }
+
+                    return new ResponseDto
+                    {
+                        IsOk = true
+                    };
+                }
+                catch (Exception ex)
+                {
+                    return new ResponseDto
+                    {
+                        IsOk = false,
+                        Error=ex.Message,
+                    };
+                }
+                finally
+                {
+                    connectionMDB.Close();
+                    connectionMDB.Dispose();
                 }
             }
         }

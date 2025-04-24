@@ -47,5 +47,36 @@ namespace DottiWebAPI.Controllers
             }
 
         }
+
+        [HttpGet]
+        [Route("GetToken")]
+        public ActionResult GetToken(string USUARIO, string SENHA)
+        {
+
+            if (USUARIO == null || SENHA == null)
+            {
+                return BadRequest(new { Message = "Verifique usuario e senha." });
+            }
+
+            var login = _Login.Logar(USUARIO, SENHA);
+
+            if (login.IsOk)
+            {
+                var token = _tokenService.GerarToken(login.Data[0]);
+                if (token.IsOk == false)
+                {
+                    return BadRequest(new { Message = "Foram encontrados erros na requisição POST.", Exception = token.Error });
+                }
+                else
+                {
+                    return Ok(new { token = token.Data[0].ToString()});
+                }
+            }
+            else
+            {
+                return BadRequest(new { Message = login.Error });
+            }
+
+        }
     }
 }
