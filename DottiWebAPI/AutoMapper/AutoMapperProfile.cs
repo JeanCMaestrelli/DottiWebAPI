@@ -13,7 +13,7 @@ namespace GestãoAluguel.AutoMapper
                 .ForMember(dest => dest.CPJ, opt => opt.MapFrom(src => src.classificacao))
                 .ForMember(dest => dest.DESCRICAO, opt => opt.MapFrom(src => src.descricao.ToUpper()))
                 .ForMember(dest => dest.CODUSUARIOCAD, opt => opt.MapFrom(src => "1"))
-                .ForMember(dest => dest.DTCRIACAO, opt => opt.MapFrom(src => DateTime.Now.ToString("dd-MM-yyyy HH:mm:ss")))
+                .ForMember(dest => dest.DTCRIACAO, opt => opt.MapFrom(src => DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss")))
                 .ForMember(dest => dest.ATIVO, opt => opt.MapFrom(src => true))
                 .ReverseMap();
 
@@ -31,7 +31,7 @@ namespace GestãoAluguel.AutoMapper
                 .ForMember(dest => dest.CANCELADO, opt => opt.MapFrom(src => src.Cancelado.ToUpper()))
                 .ForMember(dest => dest.MOTIVOCANC, opt => opt.MapFrom(src => src.MotivoCancelamento.ToUpper()))
                 .ForMember(dest => dest.CODUSUARIOCAD, opt => opt.MapFrom(src => "1"))
-                .ForMember(dest => dest.DTCRIACAO, opt => opt.MapFrom(src => DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")))
+                .ForMember(dest => dest.DTCRIACAO, opt => opt.MapFrom(src => DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss")))
                 .ReverseMap();
 
 
@@ -54,7 +54,7 @@ namespace GestãoAluguel.AutoMapper
                     .ForMember(dest => dest.FPAGAMENTO, opt => opt.MapFrom(src => src.FormaPagamento.ToUpper()))
                     .ForMember(dest => dest.CANCELADO, opt => opt.MapFrom(src => src.Cancelado.ToUpper()))
                     .ForMember(dest => dest.MOTIVOCANC, opt => opt.MapFrom(src => src.MotivoCancelamento.ToUpper()))
-                    .ForMember(dest => dest.DTCRIACAO, opt => opt.MapFrom(src => DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")))
+                    .ForMember(dest => dest.DTCRIACAO, opt => opt.MapFrom(src => DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss")))
                     .ForMember(dest => dest.CODUSUARIOCAD, opt => opt.MapFrom(src => "1"))
                     .ReverseMap();
 

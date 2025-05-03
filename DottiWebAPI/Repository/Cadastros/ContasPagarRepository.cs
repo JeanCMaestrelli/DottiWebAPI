@@ -73,8 +73,8 @@ namespace DottiWebAPI.Repository.Login
 
         public ResponseDto SincPagar(string dtlancamento, string dtvencimento)
         {
-            dtlancamento = Convert.ToDateTime(dtlancamento).ToString("yyyy-MM-dd");
-            dtvencimento = Convert.ToDateTime(dtvencimento).ToString("yyyy-MM-dd");
+            //dtlancamento = Convert.ToDateTime(dtlancamento).ToString("yyyy-MM-dd");
+            //dtvencimento = Convert.ToDateTime(dtvencimento).ToString("yyyy-MM-dd");
 
             using (var connectionMDB = _context.MariaDBConnection())
             {
@@ -94,7 +94,7 @@ namespace DottiWebAPI.Repository.Login
                     Cancelado,
                     `Motivo Cancelamento` AS MotivoCancelamento 
                     FROM vw_contas_a_pagar_cpr 
-                    WHERE `Data Vencimento` between '{dtlancamento}' AND '{dtvencimento}' 
+                    WHERE `Data Vencimento` between '{Convert.ToDateTime(dtlancamento).ToString("yyyy-MM-dd")}' AND '{Convert.ToDateTime(dtvencimento).ToString("yyyy-MM-dd")}' 
                     ORDER BY Titulo";
 
                     var result = connectionMDB.Query<CPagarMdbDTO>(query);

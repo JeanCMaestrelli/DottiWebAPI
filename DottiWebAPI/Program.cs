@@ -13,6 +13,7 @@ using DottiWebAPI.Repository.Cadastros;
 using DottiWebAPI.Repository.Lookups;
 using System.Reflection;
 using GestãoAluguel.AutoMapper;
+using DottiWebAPI.Interfaces.Calculo;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -64,6 +65,7 @@ builder.Services.AddScoped<CdeparaInterface, CdeparaRepository>();
 builder.Services.AddScoped<RetencoesInterface, RetencoesRepository>();
 builder.Services.AddScoped<ContasReceberInterface, ContasReceberRepository>();
 builder.Services.AddScoped<ContasPagarInterface, ContasPagarRepository>();
+builder.Services.AddScoped<Mapa1Interface, Mapa1Repository>();
 
 builder.Services.AddAutoMapper(typeof(AutoMapperProfile));
 builder.Services.AddControllers();

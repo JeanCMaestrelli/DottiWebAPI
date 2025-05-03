@@ -148,7 +148,7 @@ namespace DottiWebAPI.Repository.Login
                 try
                 {
                     string query = $"select * from CGerencial " +
-                        "order by CGerencial.CODGERENCIAL";
+                        "order by CGerencial.CGerencial";
 
                     var result = connection.Query<CGerencialDTO>(query);
 

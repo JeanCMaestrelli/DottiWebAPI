@@ -174,5 +174,43 @@ namespace DottiWebAPI.Repository.Cadastros
                 }
             }
         }
+
+        public ResponseDtoWithData<ProvisoesDTO> GetAllProvisoes(string datainicial, string datafinal)
+        {
+            using (var connection = _context.CreateConnection())
+            {
+                try
+                {
+                    string query = $"select CODPROVISAO, MOTIVO, " +
+                        $"FORMAT(VALOR, 'N', 'pt-BR') AS VALOR, " +
+                        $"FORMAT(PERCENTUAL, 'N', 'pt-BR') AS PERCENTUAL, " +
+                        $"FORMAT(DATA,'dd/MM/yyyy') as DATA, " +
+                        $"CODUSUARIOCAD, DTCRIACAO, CODUSUARIOALT, DTALTERACAO  " +
+                        $"from CPROVISOESVALORES " +
+                        $"WHERE (DATA BETWEEN '{datainicial}' AND '{datafinal}') " +
+                        "order by CODPROVISAO";
+
+                    var result = connection.Query<ProvisoesDTO>(query);
+
+                    connection.Close();
+                    connection.Dispose();
+                    return new ResponseDtoWithData<ProvisoesDTO>
+                    {
+                        IsOk = true,
+                        Error = "",
+                        Data = result.ToList()
+                    };
+                }
+                catch (SqlException e)
+                {
+                    connection.Close();
+                    return new ResponseDtoWithData<ProvisoesDTO>
+                    {
+                        IsOk = false,
+                        Error = $"{e.Message} \n\n StackTrace: {e.StackTrace}",
+                    };
+                }
+            }
+        }
     }
 }

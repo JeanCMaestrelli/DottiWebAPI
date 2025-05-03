@@ -26,8 +26,12 @@ namespace DottiWebAPI.Repository.Login
             {
                 try
                 {
-                    var query = "update CImpostos set DESCRICAO = @DESCRICAO," +
+                    var query = "update CImpostos set " +
+                        "DESCRICAO = @DESCRICAO," +
                         "ALIQUOTA = @ALIQUOTA," +
+                        "CGERENCIAL = @CGERENCIAL," +
+                        "RECEITAS = @RECEITAS," +
+                        "PROVISAO = @PROVISAO," +
                         "CODUSUARIOALT = @CODUSUARIOALT," +
                         "DTALTERACAO =  @DTALTERACAO " +
                         "where  CODIMPOSTO = @CODIMPOSTO";
@@ -37,6 +41,9 @@ namespace DottiWebAPI.Repository.Login
                         CODIMPOSTO = Impostos.CODIMPOSTO,
                         DESCRICAO = Impostos.DESCRICAO.ToUpper(),
                         ALIQUOTA = Impostos.ALIQUOTA.Replace(",","."),
+                        CGERENCIAL = Impostos.CGERENCIAL,
+                        RECEITAS = Impostos.RECEITAS,
+                        PROVISAO = Impostos.PROVISAO,
                         CODUSUARIOALT = Impostos.CODUSUARIOALT,
                         DTALTERACAO = DateTime.Now,
                     };
@@ -71,15 +78,18 @@ namespace DottiWebAPI.Repository.Login
                 try
                 {
                     var query = "insert into CImpostos " +
-                        "(DESCRICAO,ALIQUOTA,CODUSUARIOCAD,DTCRIACAO) " +
+                        "(DESCRICAO,ALIQUOTA,CGERENCIAL,RECEITAS,PROVISAO,CODUSUARIOCAD,DTCRIACAO) " +
                         "values " +
-                        "(@DESCRICAO,@ALIQUOTA,@CODUSUARIOCAD,@DTCRIACAO)";
+                        "(@DESCRICAO,@ALIQUOTA,@CGERENCIAL,@RECEITAS,@PROVISAO,@CODUSUARIOCAD,@DTCRIACAO)";
 
                     var tipo = new
                     {
                         DESCRICAO = Impostos.DESCRICAO.ToUpper(),
                         ALIQUOTA = Impostos.ALIQUOTA.Replace(",","."),
-                        CODUSUARIOCAD = 1,
+                        CGERENCIAL = Impostos.CGERENCIAL,
+                        RECEITAS = Impostos.RECEITAS,
+                        PROVISAO = Impostos.PROVISAO,
+                        CODUSUARIOCAD = Impostos.CODUSUARIOCAD,
                         DTCRIACAO = DateTime.Now,
                     };
 
@@ -143,8 +153,21 @@ namespace DottiWebAPI.Repository.Login
             {
                 try
                 {
-                    string query = $"select * from CImpostos " +
-                        "order by CImpostos.CODIMPOSTO";
+                    string query = $@"SELECT CIMPOSTOS.CODIMPOSTO,
+                    CIMPOSTOS.DESCRICAO,
+                    CIMPOSTOS.ALIQUOTA,
+                    CIMPOSTOS.CGERENCIAL,
+                    CIMPOSTOS.RECEITAS,
+                    CIMPOSTOS.PROVISAO,
+                    CGERENCIAL.DESCRICAO AS DESCGER,
+                    CIMPOSTOS.CODUSUARIOCAD,
+                    CIMPOSTOS.DTCRIACAO,
+                    CIMPOSTOS.CODUSUARIOALT,
+                    CIMPOSTOS.DTALTERACAO
+                     FROM CIMPOSTOS
+                    LEFT JOIN CGERENCIAL ON
+                    CIMPOSTOS.CGERENCIAL = CGERENCIAL.CGERENCIAL 
+                    ORDER BY CIMPOSTOS.CGERENCIAL; ";
 
                     var result = connection.Query<ImpostosDTO>(query);
 
