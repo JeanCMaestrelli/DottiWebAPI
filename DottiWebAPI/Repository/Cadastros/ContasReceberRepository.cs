@@ -80,49 +80,57 @@ namespace DottiWebAPI.Repository.Login
             }
         }
 
-        public ResponseDtoWithData<CReceberDTO> GetAllContasReceber(string datainicial,string datafinal)
+        public ResponseDtoWithData<CReceberDTO> GetAllContasReceber(string datainicial, string datafinal)
         {
             using (var connectionSQL = _context.CreateConnection())
             {
                 try
                 {
-                    var query = $@"SELECT 
-                    ID,DELETED,NF,TITULO,
+                    var query = @"
+                SELECT 
+                    ID, DELETED, NF, TITULO,
                     FORMAT(EMISSAONF, 'dd/MM/yyyy') AS EMISSAONF,
                     FORMAT(DTLANCAMENTO, 'dd/MM/yyyy') AS DTLANCAMENTO,
                     CLIENTE,
                     FORMAT(DTVENCIMENTO, 'dd/MM/yyyy') AS DTVENCIMENTO,
                     FORMAT(DTBAIXA, 'dd/MM/yyyy') AS DTBAIXA,
-                    DOCUMENTO,CONTA_DRE as CONTADRE,COMPLEMENTO,
+                    DOCUMENTO, CONTA_DRE AS CONTADRE, COMPLEMENTO,
                     FORMAT(VBRUTO, 'N', 'pt-BR') AS VBRUTO,
                     FORMAT(VALOR, 'N', 'pt-BR') AS VALOR,
-                    CENTROCUSTO,PORCCENTROCUSTO,DESCRICAOCC,
+                    CENTROCUSTO, PORCCENTROCUSTO, DESCRICAOCC,
                     FORMAT(VALORCC, 'N', 'pt-BR') AS VALORCC,
-                    FPAGAMENTO,CANCELADO,MOTIVOCANC,
+                    FPAGAMENTO, CANCELADO, MOTIVOCANC,
                     FORMAT(DTCRIACAO, 'dd/MM/yyyy') AS DTCRIACAO,
                     CODUSUARIOCAD 
-                    FROM 
-                    HCRECEBER 
-                    WHERE DELETED = 0 AND 
-                    (EMISSAONF BETWEEN '{datainicial}' AND '{datafinal}') OR 
-                    (DTBAIXA BETWEEN '{datainicial}' AND '{datafinal}')
-                    ORDER BY TITULO;";
+                FROM HCRECEBER
+                WHERE DELETED = 0 AND CANCELADO = 'NÃO' AND (
+                    (EMISSAONF >= @DataInicial AND EMISSAONF < @DataFinal)
+                    OR 
+                    (DTBAIXA >= @DataInicial AND DTBAIXA < @DataFinal)
+                    OR 
+                    (EMISSAONF >= @DataInicial AND EMISSAONF < @DataFinal AND (DTBAIXA IS NULL OR DTBAIXA > @DataFinal))) 
+                ORDER BY TITULO;";
 
-                    var ContasReceberSQL = connectionSQL.Query<CReceberDTO>(query);
+                    var parametros = new
+                    {
+                        DataInicial = datainicial,
+                        DataFinal = DateTime.Parse(datafinal).AddDays(1).ToString("dd/MM/yyyy")
+                    };
+
+                    var ContasReceberSQL = connectionSQL.Query<CReceberDTO>(query, parametros);
 
                     return new ResponseDtoWithData<CReceberDTO>
                     {
                         IsOk = true,
                         Data = ContasReceberSQL.ToList()
                     };
-
                 }
                 catch (Exception ex)
                 {
                     return new ResponseDtoWithData<CReceberDTO>
                     {
                         IsOk = false,
-                        Error = ex.Message,
+                        Error = ex.Message
                     };
                 }
                 finally
@@ -133,41 +141,106 @@ namespace DottiWebAPI.Repository.Login
             }
         }
 
-        public ResponseDto SincReceber(string dtlancamento, string dtvencimento)
+        public List<T> DLookup<T>(string tableName, string whereCondition)
         {
-            //dtlancamento = Convert.ToDateTime(dtlancamento).ToString("yyyy-MM-dd");
-            //dtvencimento = Convert.ToDateTime(dtvencimento).ToString("yyyy-MM-dd");
+            using (var connection = _context.CreateConnection())
+            {
+                string query = $"SELECT * FROM {tableName} WHERE {whereCondition}";
+
+                var result = connection.Query<T>(query);
+
+                return result.ToList();
+            }
+        }
+
+        public ResponseDto SincReceber(string datainicial, string datafinal)
+        {
+            datainicial = Convert.ToDateTime(datainicial).ToString("yyyy-MM-dd");
+            datafinal = Convert.ToDateTime(datafinal).AddDays(1).ToString("yyyy-MM-dd");
 
             using (var connectionMDB = _context.MariaDBConnection())
             {
                 try
                 {
-                    string query = @$"SELECT  
-                                    NF,
-                                    `Título` AS Titulo,
-                                    DATE_FORMAT(`Emissão NF`, '%d/%m/%Y') AS EmissaoNF,
-                                    DATE_FORMAT(`Data Lançamento`, '%d/%m/%Y') AS DataLancamento,
-                                    Cliente,
-                                    DATE_FORMAT(`Data Vencimento`, '%d/%m/%Y') AS DataVencimento,
-                                    DATE_FORMAT(`Data Baixa`, '%d/%m/%Y') AS DataBaixa,
-                                    Documento,
-                                    `Conta DRE` AS ContaDre,
-                                    Complemento,
-                                    `Valor Bruto` AS ValorBruto,
-                                    Valor,
-                                    `Centro de Custo` AS CentroDeCusto,
-                                    `% Centro de Custo` AS PercentCentroDeCusto,
-                                    `Descrição CC` AS DescricaoCC,
-                                    `Valor CC` AS ValorCC,
-                                    `Forma Pagamento` AS FormaPagamento,
-                                    Cancelado,
-                                    `Motivo Cancelamento` AS MotivoCancelamento
-                                FROM vw_contas_a_receber_cpr  
-                                WHERE 
-                                (`Emissão NF` BETWEEN '{Convert.ToDateTime(dtlancamento).ToString("yyyy-MM-dd")}' AND '{Convert.ToDateTime(dtvencimento).ToString("yyyy-MM-dd")}')  
-                                OR 
-                                (`Data Baixa` BETWEEN '{Convert.ToDateTime(dtlancamento).ToString("yyyy-MM-dd")}' AND '{Convert.ToDateTime(dtvencimento).ToString("yyyy-MM-dd")}') 
-                                ORDER BY EmissaoNF;";
+                    var query = $@"
+                                    SELECT
+                                        NF,
+                                        `Título` AS Titulo,
+                                        DATE_FORMAT(`Emissão NF`, '%d/%m/%Y') AS EmissaoNF,
+                                        DATE_FORMAT(`Data Lançamento`, '%d/%m/%Y') AS DataLancamento,
+                                        Cliente,
+                                        DATE_FORMAT(`Data Vencimento`, '%d/%m/%Y') AS DataVencimento,
+                                        DATE_FORMAT(`Data Baixa`, '%d/%m/%Y') AS DataBaixa,
+                                        Documento,
+                                        `Conta DRE` AS ContaDre,
+                                        Complemento,
+                                        `Valor Bruto` AS ValorBruto,
+                                        Valor,
+                                        `Centro de Custo` AS CentroDeCusto,
+                                        `% Centro de Custo` AS PercentCentroDeCusto,
+                                        `Descrição CC` AS DescricaoCC,
+                                        `Valor CC` AS ValorCC,
+                                        `Forma Pagamento` AS FormaPagamento,
+                                        Cancelado,
+                                        `Motivo Cancelamento` AS MotivoCancelamento,
+                                        'Total1' AS Origem
+                                    FROM vw_contas_a_receber_cpr
+                                    WHERE `Emissão NF` >= '{datainicial}' AND `Emissão NF` < '{datafinal}'
+
+                                    UNION ALL
+
+                                    SELECT
+                                        NF,
+                                        `Título` AS Titulo,
+                                        DATE_FORMAT(`Emissão NF`, '%d/%m/%Y') AS EmissaoNF,
+                                        DATE_FORMAT(`Data Lançamento`, '%d/%m/%Y') AS DataLancamento,
+                                        Cliente,
+                                        DATE_FORMAT(`Data Vencimento`, '%d/%m/%Y') AS DataVencimento,
+                                        DATE_FORMAT(`Data Baixa`, '%d/%m/%Y') AS DataBaixa,
+                                        Documento,
+                                        `Conta DRE` AS ContaDre,
+                                        Complemento,
+                                        `Valor Bruto` AS ValorBruto,
+                                        Valor,
+                                        `Centro de Custo` AS CentroDeCusto,
+                                        `% Centro de Custo` AS PercentCentroDeCusto,
+                                        `Descrição CC` AS DescricaoCC,
+                                        `Valor CC` AS ValorCC,
+                                        `Forma Pagamento` AS FormaPagamento,
+                                        Cancelado,
+                                        `Motivo Cancelamento` AS MotivoCancelamento,
+                                        'Total2' AS Origem
+                                    FROM vw_contas_a_receber_cpr
+                                    WHERE `Data Baixa` >= '{datainicial}' AND `Data Baixa` < '{datafinal}'
+                                      AND `Emissão NF` < '{datainicial}'
+
+                                    UNION ALL
+
+                                    SELECT
+                                        NF,
+                                        `Título` AS Titulo,
+                                        DATE_FORMAT(`Emissão NF`, '%d/%m/%Y') AS EmissaoNF,
+                                        DATE_FORMAT(`Data Lançamento`, '%d/%m/%Y') AS DataLancamento,
+                                        Cliente,
+                                        DATE_FORMAT(`Data Vencimento`, '%d/%m/%Y') AS DataVencimento,
+                                        DATE_FORMAT(`Data Baixa`, '%d/%m/%Y') AS DataBaixa,
+                                        Documento,
+                                        `Conta DRE` AS ContaDre,
+                                        Complemento,
+                                        `Valor Bruto` AS ValorBruto,
+                                        Valor,
+                                        `Centro de Custo` AS CentroDeCusto,
+                                        `% Centro de Custo` AS PercentCentroDeCusto,
+                                        `Descrição CC` AS DescricaoCC,
+                                        `Valor CC` AS ValorCC,
+                                        `Forma Pagamento` AS FormaPagamento,
+                                        Cancelado,
+                                        `Motivo Cancelamento` AS MotivoCancelamento,
+                                        'Total3' AS Origem
+                                    FROM vw_contas_a_receber_cpr
+                                    WHERE `Emissão NF` >= '{datainicial}' AND `Emissão NF` < '{datafinal}'
+                                      AND (`Data Baixa` IS NULL OR `Data Baixa` >= '{datafinal}');
+                                    ";
 
                     var result = connectionMDB.Query<CReceberMdbDTO>(query);
 
@@ -186,42 +259,52 @@ namespace DottiWebAPI.Repository.Login
                     {
                         try
                         {
-                            query = $"SELECT * from HCRECEBER " +
-                                $"WHERE DELETED = 0 AND " +
-                                $"DTVENCIMENTO between '{dtlancamento}' AND '{dtvencimento}' " +
-                                $"ORDER BY TITULO";
-
-                            var CReceberSQL = connectionSQL.Query<CReceberDTO>(query);
-
-                            if (CReceberMDB.Count() > 0)
+                            foreach (var item in CReceberMDB)
                             {
-                                foreach (var item in CReceberMDB)
+                                query = $"SELECT * from HCRECEBER " +
+                                    $"WHERE DELETED = 0 AND TITULO = '{item.TITULO}' AND CENTROCUSTO = '{item.CENTROCUSTO}';";
+
+                                var CReceberSQL = connectionSQL.Query<CReceberDTO>(query);
+
+                                var exists = CReceberSQL.FirstOrDefault(x => x.TITULO == item.TITULO && x.CENTROCUSTO == item.CENTROCUSTO);
+                                if (exists != null)
                                 {
-                                    var exists = CReceberSQL.FirstOrDefault(x => x.TITULO == item.TITULO && x.CENTROCUSTO == item.CENTROCUSTO);
-                                    if (exists != null)
-                                    {
-                                        query = @"
-                                            UPDATE HCRECEBER
-                                            SET
-                                                DELETED = 1 
-                                            WHERE
-                                                ID = @ID;";
+                                    query = @"
+                                        UPDATE HCRECEBER
+                                        SET
+                                            DELETED = 1 
+                                        WHERE
+                                            ID = @ID;";
 
-                                        var res = connectionSQL.Execute(query, exists);
-                                    }
-
-                                    query = @"INSERT INTO HCRECEBER (DELETED,NF,TITULO,EMISSAONF,DTLANCAMENTO,CLIENTE,DTVENCIMENTO,DTBAIXA,
-                                            DOCUMENTO,CONTA_DRE,COMPLEMENTO,VBRUTO,VALOR,CENTROCUSTO,PORCCENTROCUSTO,DESCRICAOCC,VALORCC,FPAGAMENTO,
-                                            CANCELADO,MOTIVOCANC,DTCRIACAO,CODUSUARIOCAD) 
-                                            VALUES 
-                                            (@DELETED,@NF,@TITULO,@EMISSAONF,@DTLANCAMENTO,@CLIENTE,@DTVENCIMENTO,@DTBAIXA,@DOCUMENTO,@CONTADRE,
-                                            @COMPLEMENTO,@VBRUTO,@VALOR,@CENTROCUSTO,@PORCCENTROCUSTO,@DESCRICAOCC,@VALORCC,@FPAGAMENTO,@CANCELADO,
-                                            @MOTIVOCANC,@DTCRIACAO,@CODUSUARIOCAD);";
-
-                                    var res2 = connectionSQL.Execute(query, item);
-
+                                    var res = connectionSQL.Execute(query, exists);
                                 }
                             }
+
+                            foreach (var item in CReceberMDB)
+                            {
+                                query = $"SELECT * from HCRECEBER " +
+                                    $"WHERE DELETED = 0 AND TITULO = '{item.TITULO}' AND CENTROCUSTO = '{item.CENTROCUSTO}';";
+
+                                var CReceberSQL = connectionSQL.Query<CReceberDTO>(query);
+
+                                var exists = CReceberSQL.FirstOrDefault(x => x.TITULO == item.TITULO && x.CENTROCUSTO == item.CENTROCUSTO);
+                                if (exists != null)
+                                {
+                                    continue;
+                                }
+
+                                query = @"INSERT INTO HCRECEBER (DELETED,NF,TITULO,EMISSAONF,DTLANCAMENTO,CLIENTE,DTVENCIMENTO,DTBAIXA,
+                                        DOCUMENTO,CONTA_DRE,COMPLEMENTO,VBRUTO,VALOR,CENTROCUSTO,PORCCENTROCUSTO,DESCRICAOCC,VALORCC,FPAGAMENTO,
+                                        CANCELADO,MOTIVOCANC,DTCRIACAO,CODUSUARIOCAD) 
+                                        VALUES 
+                                        (@DELETED,@NF,@TITULO,@EMISSAONF,@DTLANCAMENTO,@CLIENTE,@DTVENCIMENTO,@DTBAIXA,@DOCUMENTO,@CONTADRE,
+                                        @COMPLEMENTO,@VBRUTO,@VALOR,@CENTROCUSTO,@PORCCENTROCUSTO,@DESCRICAOCC,@VALORCC,@FPAGAMENTO,@CANCELADO,
+                                        @MOTIVOCANC,@DTCRIACAO,@CODUSUARIOCAD);";
+
+                                var res2 = connectionSQL.Execute(query, item);
+
+                            }
+
                         }
                         catch (Exception ex)
                         {

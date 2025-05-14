@@ -4,6 +4,7 @@ using DottiWebAPI.Context;
 using DottiWebAPI.Interfaces.Lookups;
 using DottiWebAPI.DTOs;
 using Microsoft.Data.SqlClient;
+using System.Data;
 
 namespace DottiWebAPI.Repository.Lookups
 {

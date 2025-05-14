@@ -40,12 +40,34 @@ namespace DottiWebAPI.Controllers
             }
         }
 
+        //[HttpGet]
+        //[Route("GetAllContasPagar")]
+        //[Authorize]
+        //public ActionResult<ResponseDto> GetAllContasPagar()
+        //{
+        //    var retorno = _ContasPagar.GetAllContasPagar();
+
+        //    if (retorno.IsOk)
+        //    {
+        //        return Ok(new { contaspagar = retorno.Data });
+        //    }
+        //    else
+        //    {
+        //        return BadRequest(new { message = retorno.Error });
+        //    }
+        //}
+
         [HttpGet]
         [Route("GetAllContasPagar")]
         [Authorize]
-        public ActionResult<ResponseDto> GetAllContasPagar()
+        public ActionResult<ResponseDto> GetAllContasPagar(string datainicial, string datafinal)
         {
-            var retorno = _ContasPagar.GetAllContasPagar();
+            if (datainicial == null || datafinal == null)
+            {
+                return BadRequest(new { message = "O servidor não conseguiu receber o evento a ser cadastrado." });
+            }
+
+            var retorno = _ContasPagar.GetAllContasPagar(datainicial, datafinal);
 
             if (retorno.IsOk)
             {

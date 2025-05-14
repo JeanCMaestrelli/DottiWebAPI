@@ -39,4 +39,26 @@
         public decimal TOTAIS { get; set; }
         public string? VALORFORMAT { get; set; }
     }
+
+    class RelatorioMapa1
+    {
+        public string? CODIGO { get; set; } = "";
+        public string? CGERENCIAL { get; set; }
+        public string? HISTORICO { get; set; }
+        public string? PARTICF { get; set; }
+        public string? VALORFORMAT { get; set; }
+        public List<RelatorioCentrosCustoDTO>? CENTROSCUSTO { get; set; } = new List<RelatorioCentrosCustoDTO>();
+
+    }
+    public class RelatorioCentrosCustoDTO
+    {
+        public string? CODIGO { get; set; } = "";
+        public string? CGERENCIAL { get; set; } = "";
+        public string? CODIMPOSTO { get; set; } = "";
+        public string? IMPOSTO { get; set; } = "";
+        public string? CODNUCLEO { get; set; } = "";
+        public string? NUCLEO { get; set; } = "";
+        public string? PORCENTF { get; set; } = "";
+        public string? VALORFORMAT { get; set; } = "";
+    }
 }

@@ -13,6 +13,7 @@ using System.Globalization;
 using System.Collections;
 using Org.BouncyCastle.Asn1.Crmf;
 using Mysqlx.Crud;
+using System.Security.Policy;
 
 
 namespace DottiWebAPI.Repository.Login
@@ -22,12 +23,14 @@ namespace DottiWebAPI.Repository.Login
         private readonly DapperContext _context;
         private readonly ContasReceberInterface _IContasReceber;
         private readonly RendimentosInterface _IReceitasFinanceiras;
+        private readonly ContasPagarInterface _IContasPagar;
 
-        public Mapa1Repository(DapperContext context, ContasReceberInterface ContasReceber, RendimentosInterface ReceitasFinanceiras)
+        public Mapa1Repository(DapperContext context, ContasReceberInterface ContasReceber, RendimentosInterface ReceitasFinanceiras,ContasPagarInterface contasPagar)
         {
             _context = context;
             _IContasReceber = ContasReceber;
             _IReceitasFinanceiras = ReceitasFinanceiras;
+            _IContasPagar = contasPagar;
         }
         public ResponseDtoWithData<Mapa1DTO> GetAllMapa1()
         {
@@ -190,7 +193,7 @@ namespace DottiWebAPI.Repository.Login
         public ResponseDto CadastrarMapa1(Mapa1DTO Mapa1)
         {
             bool ok = true;
-            string erro = "";
+            //string erro = "";
             var totais = new Mapa1TotaisDTO();
 
             using var connection = _context.CreateConnection();
@@ -224,13 +227,16 @@ namespace DottiWebAPI.Repository.Login
 
                     int CodNovoMapa = connection.QuerySingle<int>(query, mapa);
 
-                    var contas = _IContasReceber.GetAllContasReceber(Mapa1.DTINICIAL, Mapa1.DTFINAL);
+                    var lstImpostos = connection.Query<ImpostosDTO>(QueryImpostos());
 
-                    ok = contas.IsOk;
+                    var contas = _IContasReceber.DLookup<CReceberDTO>("HCRECEBER",
+                        $"DELETED = 0 and CANCELADO = 'NÃO' and " +
+                        $"EMISSAONF >= '{Mapa1.DTINICIAL}' and " +
+                        $"EMISSAONF < '{Convert.ToDateTime(Mapa1.DTFINAL).AddDays(1).ToString("dd/MM/yyyy")}'");
 
-                    if (contas.IsOk && contas.Data.Count() > 0) 
+                    if (contas.Count() > 0) 
                     {
-                        var lstContasReceber = contas.Data.ToList();
+                        var lstContasReceber = contas;
 
                         //############## CALCULO RECEITA BRUTA ################
 
@@ -238,32 +244,107 @@ namespace DottiWebAPI.Repository.Login
 
                         //################# NOTAS EMITIDAS E BAIXADAS NO MES DE COMPETENCIA #################
 
-                        var lstReceitaTotal = lstContasReceber.Where(x => 
-                        Convert.ToDateTime(x.EMISSAONF) >= Convert.ToDateTime(Mapa1.DTINICIAL) &&
-                        Convert.ToDateTime(x.EMISSAONF) <= Convert.ToDateTime(Mapa1.DTFINAL) &&
-                        Convert.ToDateTime(x.DTBAIXA) >= Convert.ToDateTime(Mapa1.DTINICIAL) &&
-                        Convert.ToDateTime(x.DTBAIXA) <= Convert.ToDateTime(Mapa1.DTFINAL) && !String.IsNullOrEmpty(x.DTBAIXA));
+                        var lstReceitaTotal = lstContasReceber;
 
-                        var CalcReceitaTotal = lstReceitaTotal.Sum(x => Convert.ToDecimal(x.VALOR));
+                        var CalcReceitaTotal = lstReceitaTotal.Sum(x => Convert.ToDecimal(x.VALORCC,CultureInfo.InvariantCulture));
 
-                        var CentrosCustoReceitaTotal = lstReceitaTotal.GroupBy(x => x.CENTROCUSTO)
+                        var CentrosCustoReceitaTotal = lstReceitaTotal.Where(x => x.CENTROCUSTO != "13").GroupBy(x => x.CENTROCUSTO)
                         .Select(g => new Mapa1CentroCustoDTO
                         {
                             CODMAPA1 = CodNovoMapa,
                             CGERENCIAL = "1.1",
                             CODNUCLEO = g.Key,
                             NUCLEO = g.FirstOrDefault()?.DESCRICAOCC ?? "SEM DESCRIÇÃO",
-                            VALOR = g.Sum(x => Convert.ToDecimal(x.VALOR)),
-                            PORCENT = Decimal.Round( (g.Sum(x => Convert.ToDecimal(x.VALOR)) * 100) / CalcReceitaTotal, 2),
+                            VALOR = g.Sum(x => Convert.ToDecimal(x.VALORCC,CultureInfo.InvariantCulture)),
+                            PORCENT = Decimal.Round( (g.Sum(x => Convert.ToDecimal(x.VALORCC, CultureInfo.InvariantCulture)) * 100) / CalcReceitaTotal, 2),
                             //Registros = g.ToList() // Lista de registros do grupo
                         }).OrderBy(y => y.CODNUCLEO)
                         .ToList();
+
+                        var CentrosCustoRepasse = lstReceitaTotal.Where(x => x.CENTROCUSTO == "13").GroupBy(x => x.CENTROCUSTO)
+                       .Select(g => new Mapa1CentroCustoDTO
+                       {
+                           CODMAPA1 = CodNovoMapa,
+                           CGERENCIAL = "1.4",
+                           CODNUCLEO = "1",
+                           NUCLEO = g.FirstOrDefault()?.DESCRICAOCC ?? "SEM DESCRIÇÃO",
+                           VALOR = g.Sum(x => Convert.ToDecimal(x.VALORCC, CultureInfo.InvariantCulture)),
+                           PORCENT = Decimal.Round((g.Sum(x => Convert.ToDecimal(x.VALORCC, CultureInfo.InvariantCulture)) * 100) / CalcReceitaTotal, 2),
+                           //Registros = g.ToList() // Lista de registros do grupo
+                       }).OrderBy(y => y.CODNUCLEO)
+                       .ToList();
+
+                        // ****************** CALCULO REPASSE ***********************
+
+                        decimal VRepasse = 0;
+                        decimal tribret = 0;
+                        var itemEspecifico = CentrosCustoReceitaTotal.FirstOrDefault(c => c.CODNUCLEO == "1");
+                        if (itemEspecifico != null && CentrosCustoRepasse.Count() > 0)
+                        {
+                            foreach(var item in CentrosCustoRepasse)
+                            {
+                                itemEspecifico.VALOR += item.VALOR;
+                                itemEspecifico.PORCENT += item.PORCENT;
+                            }
+
+                            VRepasse = CentrosCustoRepasse.Sum(x => Convert.ToDecimal(x.VALOR, CultureInfo.InvariantCulture));
+                            totais = new Mapa1TotaisDTO
+                            {
+                                CODMAPA1 = CodNovoMapa,
+                                CGERENCIAL = "1.4",
+                                TOTAIS = VRepasse
+                            };
+
+                           var rep = connection.Execute(insertTotais, totais);
+
+                           var repasseCC = new Mapa1CentroCustoDTO
+                           {
+                                CODMAPA1 = CodNovoMapa,
+                                CGERENCIAL = "1.4",
+                                CODNUCLEO = itemEspecifico.CODNUCLEO,
+                                NUCLEO = itemEspecifico.NUCLEO ?? "SEM DESCRIÇÃO",
+                                VALOR = VRepasse,
+                                PORCENT = 0,
+                                //Registros = g.ToList() // Lista de registros do grupo
+                            };
+
+                            rep = connection.Execute(insertQuery, repasseCC);
+
+                            var RepasseAliquotas = lstImpostos.Where(x => x.RECEITAS == false && x.REPASSE == true);
+                            var totAliq = RepasseAliquotas.Sum(x => Convert.ToDecimal(x.ALIQUOTA, CultureInfo.InvariantCulture));
+
+                            tribret = VRepasse * (totAliq / 100);
+                            totais = new Mapa1TotaisDTO
+                            {
+                                CODMAPA1 = CodNovoMapa,
+                                CGERENCIAL = "1.5",
+                                TOTAIS = tribret
+                            };
+
+                            rep = connection.Execute(insertTotais, totais);
+
+                            repasseCC = new Mapa1CentroCustoDTO
+                            {
+                                CODMAPA1 = CodNovoMapa,
+                                CGERENCIAL = "1.5",
+                                CODNUCLEO = itemEspecifico.CODNUCLEO,
+                                NUCLEO = itemEspecifico.NUCLEO ?? "SEM DESCRIÇÃO",
+                                VALOR = tribret,
+                                PORCENT = 0,
+                                //Registros = g.ToList() // Lista de registros do grupo
+                            };
+
+                            rep = connection.Execute(insertQuery, repasseCC);
+
+                        }
+                        // ****************** CALCULO REPASSE ***********************
+
 
                         totais = new Mapa1TotaisDTO
                         {
                             CODMAPA1 = CodNovoMapa,
                             CGERENCIAL = "1",
-                            TOTAIS = CalcReceitaTotal
+                            TOTAIS = 0//CalcReceitaTotal
                         };
 
                         var res = connection.Execute(insertTotais, totais);
@@ -277,6 +358,7 @@ namespace DottiWebAPI.Repository.Login
 
                         res = connection.Execute(insertTotais, totais);
 
+
                         res = connection.Execute(insertQuery, CentrosCustoReceitaTotal);
 
                         //###################################################################################
@@ -285,22 +367,23 @@ namespace DottiWebAPI.Repository.Login
 
                         //################# NOTAS EMITIDAS NO MES MAS NÃO BAIXADAS ##########################
 
-                        var lstReceitaBloqueada = lstContasReceber.Where(x =>
-                        Convert.ToDateTime(x.EMISSAONF) >= Convert.ToDateTime(Mapa1.DTINICIAL) &&
-                        Convert.ToDateTime(x.EMISSAONF) <= Convert.ToDateTime(Mapa1.DTFINAL) &&
-                        String.IsNullOrEmpty(x.DTBAIXA));
+                        var lstReceitaBloqueada = _IContasReceber.DLookup<CReceberDTO>("HCRECEBER",
+                        $"DELETED = 0 and CANCELADO = 'NÃO' and " +
+                        $"(EMISSAONF >= '{Mapa1.DTINICIAL}' and " +
+                        $"EMISSAONF < '{Convert.ToDateTime(Mapa1.DTFINAL).AddDays(1).ToString("dd/MM/yyyy")}') and " +
+                        $"(DTBAIXA IS NULL OR DTBAIXA > '{Mapa1.DTFINAL}');");
 
-                        var CalcReceitaBloqueada = lstReceitaBloqueada.Sum(x => Convert.ToDecimal(x.VALOR));
+                        var CalcReceitaBloqueada = lstReceitaBloqueada.Where(x => x.CENTROCUSTO != "13").Sum(x => Convert.ToDecimal(x.VALORCC, CultureInfo.InvariantCulture));
 
-                        var CentrosCustoReceitaBloqueada = lstReceitaBloqueada.GroupBy(x => x.CENTROCUSTO)
+                        var CentrosCustoReceitaBloqueada = lstReceitaBloqueada.Where(x => x.CENTROCUSTO != "13").GroupBy(x => x.CENTROCUSTO)
                         .Select(g => new Mapa1CentroCustoDTO
                         {
                             CODMAPA1 = CodNovoMapa,
                             CGERENCIAL = "1.2",
                             CODNUCLEO = g.Key,
                             NUCLEO = g.FirstOrDefault()?.DESCRICAOCC ?? "SEM DESCRIÇÃO",
-                            VALOR = g.Sum(x => Convert.ToDecimal(x.VALOR)),
-                            PORCENT = Decimal.Round((g.Sum(x => Convert.ToDecimal(x.VALOR)) * 100) / CalcReceitaBloqueada, 2),
+                            VALOR = g.Sum(x => Convert.ToDecimal(x.VALORCC, CultureInfo.InvariantCulture)),
+                            PORCENT = Decimal.Round((g.Sum(x => Convert.ToDecimal(x.VALORCC, CultureInfo.InvariantCulture)) * 100) / CalcReceitaBloqueada, 2),
                             //Registros = g.ToList() // Lista de registros do grupo
                         }).OrderBy(y => y.CODNUCLEO)
                         .ToList();
@@ -322,22 +405,23 @@ namespace DottiWebAPI.Repository.Login
 
                         //############## NOTAS EMITIDAS ANTES DO MES BAIXADAS NA COMPETENCIA ################
 
-                        var lstReceitaLiberada = lstContasReceber.Where(x =>
-                        Convert.ToDateTime(x.EMISSAONF) < Convert.ToDateTime(Mapa1.DTINICIAL) &&
-                        Convert.ToDateTime(x.DTBAIXA) >= Convert.ToDateTime(Mapa1.DTINICIAL) &&
-                        Convert.ToDateTime(x.DTBAIXA) <= Convert.ToDateTime(Mapa1.DTFINAL));
+                        var lstReceitaLiberada = _IContasReceber.DLookup<CReceberDTO>("HCRECEBER",
+                            $"DELETED = 0 and CANCELADO = 'NÃO' and " +
+                            $"(DTBAIXA >= '{Mapa1.DTINICIAL}' AND DTBAIXA < '{Convert.ToDateTime(Mapa1.DTFINAL).AddDays(1).ToString("dd/MM/yyyy")}') " +
+                            $"AND EMISSAONF < '{Mapa1.DTINICIAL}'" +
+                            $"");
 
-                        var CalcReceitaLiberada = lstReceitaLiberada.Sum(x => Convert.ToDecimal(x.VALOR));
+                        var CalcReceitaLiberada = lstReceitaLiberada.Where(x => x.CENTROCUSTO != "13").Sum(x => Convert.ToDecimal(x.VALORCC, CultureInfo.InvariantCulture));
 
-                        var CentrosCustoReceitaLiberada = lstReceitaLiberada.GroupBy(x => x.CENTROCUSTO)
+                        var CentrosCustoReceitaLiberada = lstReceitaLiberada.Where(x => x.CENTROCUSTO != "13").GroupBy(x => x.CENTROCUSTO)
                         .Select(g => new Mapa1CentroCustoDTO
                         {
                             CODMAPA1 = CodNovoMapa,
                             CGERENCIAL = "1.3",
                             CODNUCLEO = g.Key,
                             NUCLEO = g.FirstOrDefault()?.DESCRICAOCC ?? "SEM DESCRIÇÃO",
-                            VALOR = g.Sum(x => Convert.ToDecimal(x.VALOR)),
-                            PORCENT = Decimal.Round((g.Sum(x => Convert.ToDecimal(x.VALOR)) * 100) / CalcReceitaLiberada, 2),
+                            VALOR = g.Sum(x => Convert.ToDecimal(x.VALORCC, CultureInfo.InvariantCulture)),
+                            PORCENT = Decimal.Round((g.Sum(x => Convert.ToDecimal(x.VALORCC, CultureInfo.InvariantCulture)) * 100) / CalcReceitaLiberada, 2),
                             //Registros = g.ToList() // Lista de registros do grupo
                         }).OrderBy(y => y.CODNUCLEO)
                         .ToList();
@@ -361,7 +445,7 @@ namespace DottiWebAPI.Repository.Login
 
                         var TotalBaseCalcImpostos = (CalcReceitaTotal + CalcReceitaLiberada - CalcReceitaBloqueada);
 
-                        var CentrosCusto = lstContasReceber.OrderBy(x => x.CENTROCUSTO).GroupBy(x => x.CENTROCUSTO)
+                        var CentrosCusto = lstContasReceber.Where(x => x.CENTROCUSTO != "13").OrderBy(x => x.CENTROCUSTO).GroupBy(x => x.CENTROCUSTO)
                         .Select(g => new
                         {
                             CODNUCLEO = g.Key,
@@ -373,7 +457,7 @@ namespace DottiWebAPI.Repository.Login
                         decimal soma =0;
                         foreach (var centros in CentrosCusto)
                         {
-                            var ReceitaTotal = CentrosCustoReceitaTotal.Where(x => x.CODNUCLEO == centros.CODNUCLEO).Sum(x => x.VALOR);
+                            var ReceitaTotal = CentrosCustoReceitaTotal.Where(x => x.CODNUCLEO == centros.CODNUCLEO).Sum(x => Convert.ToDecimal(x.VALOR, CultureInfo.InvariantCulture));
                             var ReceitaBloqueada = CentrosCustoReceitaBloqueada.Where(x => x.CODNUCLEO == centros.CODNUCLEO).Sum(x => x.VALOR);
                             var ReceitaLiberada = CentrosCustoReceitaLiberada.Where(x => x.CODNUCLEO == centros.CODNUCLEO).Sum(x => x.VALOR);
 
@@ -412,13 +496,12 @@ namespace DottiWebAPI.Repository.Login
 
                         //############## CALCULO IMPOSTOS CENTROS CUSTO #####################################
 
-                                var lstImpostos = connection.Query<ImpostosDTO>(QueryImpostos());
                                 var totaisImpostos = new List<Mapa1TotaisDTO>();
                                 var totaisImpostosCCusto = new List<Mapa1CentroCustoDTO>();
 
                              //************* CALCULO SOBRE BASE DE IMPOSTOS ***********************
 
-                                var ImpostosAliquotas = lstImpostos.Where(x => x.RECEITAS == false);
+                                var ImpostosAliquotas = lstImpostos.Where(x => x.RECEITAS == false && x.REPASSE == false);
                                
                                 foreach (var imp in ImpostosAliquotas)
                                 {
@@ -506,7 +589,9 @@ namespace DottiWebAPI.Repository.Login
 
                         var totaisRecLiqCCusto = new List<Mapa1CentroCustoDTO>();
 
-                        var totReceitaLiquida = TotalBaseCalcImpostos - totaisImpostos.Sum(x => x.TOTAIS);
+                        TotalBaseCalcImpostos = TotalBaseCalcImpostos + tribret - VRepasse;
+
+                        var totReceitaLiquida = decimal.Round(TotalBaseCalcImpostos,2) - totaisImpostos.Sum(x => x.TOTAIS);
 
                         totais = new Mapa1TotaisDTO
                         {
@@ -527,6 +612,7 @@ namespace DottiWebAPI.Repository.Login
                                 CGERENCIAL = "3",
                                 CODNUCLEO = bimp.CODNUCLEO,
                                 NUCLEO = bimp.NUCLEO ?? "SEM DESCRIÇÃO",
+                                //PORCENT = decimal.Round((decimal.Round((totImpostosCCusto - somaImpostos), 2)*100) / totReceitaLiquida,2),
                                 VALOR = decimal.Round( (totImpostosCCusto - somaImpostos),2 ),
                             };
 
@@ -539,11 +625,20 @@ namespace DottiWebAPI.Repository.Login
 
                         //###################################################################################
 
+                        //############## CALCULO CUSTO TOTAL ##############################################
+
+                        var lstContasPagar = _IContasPagar.GetAllContasPagar(Mapa1.DTINICIAL, Mapa1.DTFINAL);
+
+
+
+
+                        //###################################################################################
+
                     }
-                    else 
-                    {
-                        erro += String.IsNullOrEmpty(contas.Error) ? "" : $"{contas.Error}\n" ;
-                    }
+                    //else 
+                    //{
+                    //    erro += String.IsNullOrEmpty(contas.Error) ? "" : $"{contas.Error}\n" ;
+                    //}
 
                     connection.Close();
                     connection.Dispose();
@@ -573,6 +668,7 @@ namespace DottiWebAPI.Repository.Login
                                 CIMPOSTOS.ALIQUOTA,
                                 CIMPOSTOS.CGERENCIAL,
                                 CIMPOSTOS.RECEITAS,
+                                CIMPOSTOS.REPASSE,
                                 CGERENCIAL.DESCRICAO AS DESCGER,
                                 CIMPOSTOS.CODUSUARIOCAD,
                                 CIMPOSTOS.DTCRIACAO,
@@ -581,7 +677,7 @@ namespace DottiWebAPI.Repository.Login
                                 FROM CIMPOSTOS
                                 LEFT JOIN CGERENCIAL ON
                                 CIMPOSTOS.CGERENCIAL = CGERENCIAL.CGERENCIAL
-                                WHERE CIMPOSTOS.CGERENCIAL LIKE '2%'
+                                WHERE NOT CIMPOSTOS.CGERENCIAL IS NULL
                                 ORDER BY CIMPOSTOS.CGERENCIAL;";
             return query;
         }

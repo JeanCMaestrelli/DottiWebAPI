@@ -71,10 +71,57 @@ namespace DottiWebAPI.Repository.Login
 
         }
 
-        public ResponseDto SincPagar(string dtlancamento, string dtvencimento)
+        public ResponseDtoWithData<CPagarDTO> GetAllContasPagar(string dtinicial, string dtfinal)
         {
-            //dtlancamento = Convert.ToDateTime(dtlancamento).ToString("yyyy-MM-dd");
-            //dtvencimento = Convert.ToDateTime(dtvencimento).ToString("yyyy-MM-dd");
+            dtinicial = Convert.ToDateTime(dtinicial).ToString("dd/MM/yyyy");
+            dtfinal = Convert.ToDateTime(dtfinal).AddDays(1).ToString("dd/MM/yyyy");
+
+            using (var connectionSQL = _context.CreateConnection())
+            {
+                try
+                {
+                    var query = $@"SELECT ID,DELETED,TITULO,
+                    FORMAT(DTLANCAMENTO, 'dd/MM/yyyy') AS DTLANCAMENTO,
+                    FORMAT(DTVENCIMENTO, 'dd/MM/yyyy') AS DTVENCIMENTO,
+                    FORMAT(DTBAIXA, 'dd/MM/yyyy') AS DTBAIXA,
+                    FORNECEDOR,DOCUMENTO,CONTA_DRE as CONTADRE,COMPLEMENTO,
+                    FORMAT(VBRUTO, 'N', 'pt-BR') AS VBRUTO,
+                    FPAGAMENTO,CANCELADO,MOTIVOCANC,
+                    FORMAT(DTCRIACAO, 'dd/MM/yyyy') AS DTCRIACAO,
+                    CODUSUARIOCAD 
+                    FROM HCPAGAR WHERE DELETED = 0 AND CANCELADO = 'NÃO' AND 
+                    DTBAIXA >='{dtinicial}' AND DTBAIXA < '{dtfinal}' 
+                    ORDER BY TITULO";
+
+                    var ContasPagarSQL = connectionSQL.Query<CPagarDTO>(query);
+
+                    return new ResponseDtoWithData<CPagarDTO>
+                    {
+                        IsOk = true,
+                        Data = ContasPagarSQL.ToList()
+                    };
+                }
+                catch (Exception ex)
+                {
+                    return new ResponseDtoWithData<CPagarDTO>
+                    {
+                        IsOk = false,
+                        Error = ex.Message,
+                    };
+                }
+                finally
+                {
+                    connectionSQL.Close();
+                    connectionSQL.Dispose();
+                }
+            }
+
+        }
+
+        public ResponseDto SincPagar(string dtinicial, string dtfinal)
+        {
+            dtinicial = Convert.ToDateTime(dtinicial).ToString("yyyy-MM-dd");
+            dtfinal = Convert.ToDateTime(dtfinal).AddDays(1).ToString("yyyy-MM-dd");
 
             using (var connectionMDB = _context.MariaDBConnection())
             {
@@ -82,9 +129,9 @@ namespace DottiWebAPI.Repository.Login
                 {
                     string query = @$"SELECT 
                     Titulo,
-                    `Data Lançamento` AS DataLancamento,
-                    `Data Vencimento` AS DataVencimento,
-                    `Data Baixa` AS DataBaixa,
+                    DATE_FORMAT(`Data Lançamento`, '%d/%m/%Y') AS DataLancamento,
+                    DATE_FORMAT(`Data Vencimento`, '%d/%m/%Y') AS DataVencimento,
+                    DATE_FORMAT(`Data Baixa`, '%d/%m/%Y') AS DataBaixa,
                     Fornecedor,
                     Documento,
                     `Conta DRE` AS ContaDre,
@@ -94,7 +141,7 @@ namespace DottiWebAPI.Repository.Login
                     Cancelado,
                     `Motivo Cancelamento` AS MotivoCancelamento 
                     FROM vw_contas_a_pagar_cpr 
-                    WHERE `Data Vencimento` between '{Convert.ToDateTime(dtlancamento).ToString("yyyy-MM-dd")}' AND '{Convert.ToDateTime(dtvencimento).ToString("yyyy-MM-dd")}' 
+                    WHERE `Data Baixa` >='{dtinicial}' AND `Data Baixa` < '{dtfinal}' 
                     ORDER BY Titulo";
 
                     var result = connectionMDB.Query<CPagarMdbDTO>(query);
@@ -110,56 +157,56 @@ namespace DottiWebAPI.Repository.Login
                         };
                     }
 
+
                     using (var connectionSQL = _context.CreateConnection())
                     {
                         try
                         {
-                            query = $"SELECT * from HCPAGAR " +
-                                $"WHERE DELETED = 0 AND " +
-                                $"DTVENCIMENTO between '{dtlancamento}' AND '{dtvencimento}' " +
-                                $"ORDER BY TITULO";
-
-                            var ContasPagarSQL = connectionSQL.Query<CPagarDTO>(query);
-
-                            if (CpagarMDB.Count() > 0)
+                            foreach (var item in CpagarMDB)
                             {
-                                foreach (var item in CpagarMDB)
+                                query = $"SELECT * from HCRECEBER " +
+                                $"WHERE DELETED = 0 AND TITULO = '{item.TITULO}';";
+
+                                var ContasPagarSQL = connectionSQL.Query<CPagarDTO>(query);
+
+                                var exists = ContasPagarSQL.FirstOrDefault(x => x.TITULO == item.TITULO);
+                                if (exists != null)
                                 {
-                                    var exists = ContasPagarSQL.FirstOrDefault(x => x.TITULO == item.TITULO);
-                                    if (exists != null)
-                                    {
-                                        query = @"
-                                            UPDATE HCPAGAR
-                                            SET
-                                                DELETED = 1 
-                                            WHERE
-                                                ID = @ID;";
+                                    query = @"
+                                    UPDATE HCPAGAR
+                                    SET
+                                        DELETED = 1 
+                                    WHERE
+                                        ID = @ID;";
 
-                                        var res2 = connectionSQL.Execute(query, exists);
-
-                                        query = @"INSERT INTO HCPAGAR (TITULO,DTLANCAMENTO,DTVENCIMENTO,DTBAIXA,FORNECEDOR,DOCUMENTO,CONTA_DRE,
-                                            COMPLEMENTO,VBRUTO,FPAGAMENTO,CANCELADO,MOTIVOCANC,DELETED,CODUSUARIOCAD,DTCRIACAO) 
-                                            VALUES 
-                                            (@TITULO,@DTLANCAMENTO,@DTVENCIMENTO,@DTBAIXA,@FORNECEDOR,@DOCUMENTO,@CONTADRE,@COMPLEMENTO,@VBRUTO,
-                                            @FPAGAMENTO,@CANCELADO,@MOTIVOCANC,@DELETED,@CODUSUARIOCAD,@DTCRIACAO
-                                        );";
-
-                                        var res = connectionSQL.Execute(query, item);
-                                    }
-                                    else
-                                    {
-
-                                        query = @"INSERT INTO HCPAGAR (TITULO,DTLANCAMENTO,DTVENCIMENTO,DTBAIXA,FORNECEDOR,DOCUMENTO,CONTA_DRE,
-                                            COMPLEMENTO,VBRUTO,FPAGAMENTO,CANCELADO,MOTIVOCANC,DELETED,CODUSUARIOCAD,DTCRIACAO) 
-                                            VALUES 
-                                            (@TITULO,@DTLANCAMENTO,@DTVENCIMENTO,@DTBAIXA,@FORNECEDOR,@DOCUMENTO,@CONTADRE,@COMPLEMENTO,@VBRUTO,
-                                            @FPAGAMENTO,@CANCELADO,@MOTIVOCANC,@DELETED,@CODUSUARIOCAD,@DTCRIACAO
-                                        );";
-
-                                        var res2 = connectionSQL.Execute(query, item);
-                                    }
+                                    var res = connectionSQL.Execute(query, exists);
                                 }
                             }
+
+                            foreach (var item in CpagarMDB)
+                            {
+                                query = $"SELECT * from HCRECEBER " +
+                                $"WHERE DELETED = 0 AND TITULO = '{item.TITULO}';";
+
+                                var ContasPagarSQL = connectionSQL.Query<CPagarDTO>(query);
+
+                                var exists = ContasPagarSQL.FirstOrDefault(x => x.TITULO == item.TITULO);
+                                if (exists != null)
+                                {
+                                    continue;
+                                }
+
+                                query = @"INSERT INTO HCPAGAR (TITULO,DTLANCAMENTO,DTVENCIMENTO,DTBAIXA,FORNECEDOR,DOCUMENTO,CONTA_DRE,
+                                    COMPLEMENTO,VBRUTO,FPAGAMENTO,CANCELADO,MOTIVOCANC,DELETED,CODUSUARIOCAD,DTCRIACAO) 
+                                    VALUES 
+                                    (@TITULO,@DTLANCAMENTO,@DTVENCIMENTO,@DTBAIXA,@FORNECEDOR,@DOCUMENTO,@CONTADRE,@COMPLEMENTO,@VBRUTO,
+                                    @FPAGAMENTO,@CANCELADO,@MOTIVOCANC,@DELETED,@CODUSUARIOCAD,@DTCRIACAO
+                                );";
+
+                                var res2 = connectionSQL.Execute(query, item);
+
+                            }
+
                         }
                         catch (Exception ex)
                         {

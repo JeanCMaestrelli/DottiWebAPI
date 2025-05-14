@@ -31,7 +31,7 @@ namespace DottiWebAPI.Repository.Login
                         "ALIQUOTA = @ALIQUOTA," +
                         "CGERENCIAL = @CGERENCIAL," +
                         "RECEITAS = @RECEITAS," +
-                        "PROVISAO = @PROVISAO," +
+                        "REPASSE = @REPASSE," +
                         "CODUSUARIOALT = @CODUSUARIOALT," +
                         "DTALTERACAO =  @DTALTERACAO " +
                         "where  CODIMPOSTO = @CODIMPOSTO";
@@ -43,7 +43,7 @@ namespace DottiWebAPI.Repository.Login
                         ALIQUOTA = Impostos.ALIQUOTA.Replace(",","."),
                         CGERENCIAL = Impostos.CGERENCIAL,
                         RECEITAS = Impostos.RECEITAS,
-                        PROVISAO = Impostos.PROVISAO,
+                        REPASSE = Impostos.REPASSE,
                         CODUSUARIOALT = Impostos.CODUSUARIOALT,
                         DTALTERACAO = DateTime.Now,
                     };
@@ -78,9 +78,9 @@ namespace DottiWebAPI.Repository.Login
                 try
                 {
                     var query = "insert into CImpostos " +
-                        "(DESCRICAO,ALIQUOTA,CGERENCIAL,RECEITAS,PROVISAO,CODUSUARIOCAD,DTCRIACAO) " +
+                        "(DESCRICAO,ALIQUOTA,CGERENCIAL,RECEITAS,REPASSE,CODUSUARIOCAD,DTCRIACAO) " +
                         "values " +
-                        "(@DESCRICAO,@ALIQUOTA,@CGERENCIAL,@RECEITAS,@PROVISAO,@CODUSUARIOCAD,@DTCRIACAO)";
+                        "(@DESCRICAO,@ALIQUOTA,@CGERENCIAL,@RECEITAS,@REPASSE,@CODUSUARIOCAD,@DTCRIACAO)";
 
                     var tipo = new
                     {
@@ -88,7 +88,7 @@ namespace DottiWebAPI.Repository.Login
                         ALIQUOTA = Impostos.ALIQUOTA.Replace(",","."),
                         CGERENCIAL = Impostos.CGERENCIAL,
                         RECEITAS = Impostos.RECEITAS,
-                        PROVISAO = Impostos.PROVISAO,
+                        REPASSE = Impostos.REPASSE,
                         CODUSUARIOCAD = Impostos.CODUSUARIOCAD,
                         DTCRIACAO = DateTime.Now,
                     };
@@ -158,7 +158,7 @@ namespace DottiWebAPI.Repository.Login
                     CIMPOSTOS.ALIQUOTA,
                     CIMPOSTOS.CGERENCIAL,
                     CIMPOSTOS.RECEITAS,
-                    CIMPOSTOS.PROVISAO,
+                    CIMPOSTOS.REPASSE,
                     CGERENCIAL.DESCRICAO AS DESCGER,
                     CIMPOSTOS.CODUSUARIOCAD,
                     CIMPOSTOS.DTCRIACAO,
