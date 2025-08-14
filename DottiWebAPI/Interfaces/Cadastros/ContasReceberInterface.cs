@@ -1,4 +1,5 @@
-﻿using DottiWebAPI.DTOs;
+﻿using DocumentFormat.OpenXml.InkML;
+using DottiWebAPI.DTOs;
 
 namespace DottiWebAPI.Interfaces.Cadastros
 {
@@ -7,6 +8,8 @@ namespace DottiWebAPI.Interfaces.Cadastros
         public ResponseDtoWithData<CReceberDTO> GetAllContasReceber();
         public ResponseDtoWithData<CReceberDTO> GetAllContasReceber(string datainicial, string datafinal); 
         public ResponseDto SincReceber(string dtlancamento, string dtvencimento);
-        public List<T> DLookup<T>(string tableName, string whereCondition);
+        public ResponseDto ExcluirConta(int ID);
+        public ResponseDto SetarContaCalculo(int ID, bool setar);
+
     }
 }

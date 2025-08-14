@@ -66,6 +66,9 @@ builder.Services.AddScoped<RetencoesInterface, RetencoesRepository>();
 builder.Services.AddScoped<ContasReceberInterface, ContasReceberRepository>();
 builder.Services.AddScoped<ContasPagarInterface, ContasPagarRepository>();
 builder.Services.AddScoped<Mapa1Interface, Mapa1Repository>();
+builder.Services.AddScoped<OutrasReceitasInterface, OutrasReceitasRepository>();
+builder.Services.AddScoped<FundosReservaInterface, FundosReservaRepository>();
+builder.Services.AddScoped<MapaIndInterface, MapaIndRepository>();
 
 builder.Services.AddAutoMapper(typeof(AutoMapperProfile));
 builder.Services.AddControllers();

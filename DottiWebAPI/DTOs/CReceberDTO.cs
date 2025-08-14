@@ -6,6 +6,7 @@ namespace DottiWebAPI.DTOs
     {
         public int ID { get; set; }
         public bool DELETED { get; set; }
+        public bool EXCLUIRCALCULO { get; set; }
         public string? NF { get; set; }
         public int TITULO { get; set; }
         public string? EMISSAONF { get; set; }
@@ -15,6 +16,7 @@ namespace DottiWebAPI.DTOs
         public string? DTBAIXA { get; set; }
         public string? DOCUMENTO { get; set; }
         public string? CONTADRE { get; set; }
+        public string? CONTA_DRE { get; set; }
         public string? COMPLEMENTO { get; set; }
         public string? VBRUTO { get; set; }
         public string? VALOR { get; set; }

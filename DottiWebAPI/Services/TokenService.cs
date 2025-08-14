@@ -27,7 +27,7 @@ namespace DottiWebAPI.Service
                         new Claim(ClaimTypes.Name, usuario.NOME),
                         new Claim(ClaimTypes.Role, usuario.PERFILACESSO.PERFIL)
                     }),
-                    Expires = DateTime.UtcNow.AddHours(1),
+                    Expires = DateTime.UtcNow.AddHours(8),
                     SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha512Signature),
                 };
 

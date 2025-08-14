@@ -252,7 +252,7 @@ namespace DottiWebAPI.Repository.Login
 
                     if (Socios.PARTICIPACAO != null)
                     {
-                        Socios.CODSOCIO = newCodSocio.ToString();
+                        Socios.CODSOCIO = newCodSocio;
                         cad = Participacoes(Socios);
                     }
 
@@ -332,6 +332,51 @@ namespace DottiWebAPI.Repository.Login
                         "INNER JOIN CGRUPOS ON CSP.CODGRUPO = CGRUPOS.CODGRUPO " +
                         "INNER JOIN CNUCLEOS ON CSP.CODNUCLEO = CNUCLEOS.CODNUCLEO " +
                         $"where CSP.CODSOCIO = '{CODSOCIO}' order by CSP.CODPART";
+
+                    var result = connection.Query<ParticipacaoDTO>(query);
+
+                    return new ResponseDtoWithData<ParticipacaoDTO>
+                    {
+                        IsOk = true,
+                        Error = "",
+                        Data = result.ToList()
+                    };
+                }
+                catch (SqlException e)
+                {
+                    return new ResponseDtoWithData<ParticipacaoDTO>
+                    {
+                        IsOk = false,
+                        Error = $"{e.Message} \n\n StackTrace: {e.StackTrace}",
+                    };
+                }
+                finally
+                {
+                    connection.Close();
+                    connection.Dispose();
+                }
+            }
+        }
+
+        public ResponseDtoWithData<ParticipacaoDTO> getallParticipacoes()
+        {
+            using (var connection = _context.CreateConnection())
+            {
+                try
+                {
+                    string query = "select CSP.CODPART," +
+                        "CSP.CODSOCIO," +
+                        "CSP.CODGRUPO," +
+                        "CGRUPOS.GRUPO," +
+                        "FORMAT(CSP.PORCENTAGEM, 'N', 'pt-BR') AS PORCENTAGEM," +
+                        "CSP.CODNUCLEO," +
+                        "CNUCLEOS.NUCLEO," +
+                        "FORMAT(CSP.DATAINICIO, 'dd/MM/yyyy') as DATAINICIO," +
+                        "FORMAT(CSP.DATAFIM, 'dd/MM/yyyy') as DATAFIM " +
+                        "from CSOCIOSPARTICIPACAO as CSP " +
+                        "INNER JOIN CGRUPOS ON CSP.CODGRUPO = CGRUPOS.CODGRUPO " +
+                        "INNER JOIN CNUCLEOS ON CSP.CODNUCLEO = CNUCLEOS.CODNUCLEO " +
+                        $"order by CSP.CODPART";
 
                     var result = connection.Query<ParticipacaoDTO>(query);
 

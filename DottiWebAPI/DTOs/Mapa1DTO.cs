@@ -9,6 +9,17 @@
         public string? DTCRIACAO { get; set; }
         public string? CODUSUARIOALT { get; set; }
         public string? DTALTERACAO { get; set; }
+        public bool FECHADO { get; set; }
+        public bool ESCOLHIDO { get; set; }
+        public bool REABRIR { get; set; }
+    }
+
+    public class MapaIndDTO
+    {
+        public string? CODIGO { get; set; }
+        public string? DTINICIAL { get; set; }
+        public string? DTFINAL { get; set; }
+        public string? PERIODO { get; set; }
     }
 
     public class Mapa1CentroCustoDTO
@@ -40,6 +51,64 @@
         public string? VALORFORMAT { get; set; }
     }
 
+    public class Mapa1DistDTO
+    {
+        public int CODIGO { get; set; }
+        public int CODMAPA1 { get; set; }
+        public int CODSOCIO { get; set; }
+        public string? NOME { get; set; }
+        public int CODGRUPO { get; set; }
+        public string? GRUPO { get; set; }
+        public decimal PORCENTAGEM { get; set; }
+        public string? PORCENTF { get; set; }
+        public decimal TOTAIS { get; set; }
+        public string? VALORFORMAT { get; set; }
+        public string? ORIGEM { get; set; }
+    }
+
+    public class Mapa1DistCCDTO
+    {
+        public int CODIGO { get; set; }
+        public int CODMAPA1 { get; set; }
+        public int CODSOCIO { get; set; }
+        public int CODNUCLEO { get; set; }
+        public string? NUCLEO { get; set; }
+        public decimal VALOR { get; set; }
+        public string? VALORFORMAT { get; set; }
+        public decimal PORCENT { get; set; }
+        public string? PORCENTF { get; set; }
+        public string? ORIGEM { get; set; }
+
+    }
+
+    public class Mapa2DistDTO
+    {
+        public int CODIGO { get; set; }
+        public int CODMAPA2 { get; set; }
+        public int CODSOCIO { get; set; }
+        public string? NOME { get; set; }
+        public int CODGRUPO { get; set; }
+        public string? GRUPO { get; set; }
+        public decimal PORCENTAGEM { get; set; }
+        public string? PORCENTF { get; set; }
+        public decimal TOTAIS { get; set; }
+        public string? VALORFORMAT { get; set; }
+    }
+
+    public class Mapa2DistCCDTO
+    {
+        public int CODIGO { get; set; }
+        public int CODMAPA2 { get; set; }
+        public int CODSOCIO { get; set; }
+        public int CODNUCLEO { get; set; }
+        public string? NUCLEO { get; set; }
+        public decimal VALOR { get; set; }
+        public string? VALORFORMAT { get; set; }
+        public decimal PORCENT { get; set; }
+        public string? PORCENTF { get; set; }
+
+    }
+
     class RelatorioMapa1
     {
         public string? CODIGO { get; set; } = "";
@@ -50,6 +119,7 @@
         public List<RelatorioCentrosCustoDTO>? CENTROSCUSTO { get; set; } = new List<RelatorioCentrosCustoDTO>();
 
     }
+
     public class RelatorioCentrosCustoDTO
     {
         public string? CODIGO { get; set; } = "";
@@ -61,4 +131,51 @@
         public string? PORCENTF { get; set; } = "";
         public string? VALORFORMAT { get; set; } = "";
     }
+
+    class RelatorioDistMapa1
+    {
+        public string? CODIGO { get; set; } = "";
+        public string? GRUPO { get; set; }
+        public string? CODSOCIO { get; set; }
+        public string? SOCIO { get; set; }
+        public string? PARTICF { get; set; }
+        public string? VALORFORMAT { get; set; }
+        public string? ORIGEM { get; set; }
+        public List<RelatorioDistCentrosCustoDTO>? CENTROSCUSTO { get; set; } = new List<RelatorioDistCentrosCustoDTO>();
+
+    }
+
+    public class RelatorioDistCentrosCustoDTO
+    {
+        public string? CODIGO { get; set; } = "";
+        public string? CODSOCIO { get; set; } = "";
+        public string? CODNUCLEO { get; set; } = "";
+        public string? NUCLEO { get; set; } = "";
+        public string? PORCENTF { get; set; } = "";
+        public string? VALORFORMAT { get; set; } = "";
+    }
+
+    class RelMapaIndDTO
+    {
+        public string? CODIGO { get; set; } = "";
+        public string? GRUPO { get; set; }
+        public string? CODSOCIO { get; set; }
+        public string? SOCIO { get; set; }
+        public string? PARTICF { get; set; }
+        public string? VALORFORMAT { get; set; }
+        public List<RelMapaIndCentrosCustoDTO>? CENTROSCUSTO { get; set; } = new List<RelMapaIndCentrosCustoDTO>();
+
+    }
+
+    public class RelMapaIndCentrosCustoDTO
+    {
+        public string? CODIGO { get; set; } = "";
+        public string? CODSOCIO { get; set; } = "";
+        public string? CODNUCLEO { get; set; } = "";
+        public string? NUCLEO { get; set; } = "";
+        public string? PORCENTF { get; set; } = "";
+        public string? VALORFORMAT { get; set; } = "";
+    }
+
+
 }

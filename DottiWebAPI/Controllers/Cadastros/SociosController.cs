@@ -6,6 +6,8 @@ using DottiWebAPI.DTOs;
 using DottiWebAPI.Interfaces;
 using DottiWebAPI.Interfaces.Cadastros;
 using DottiWebAPI.Service;
+using FastReport.Web;
+using FastReport.Export.PdfSimple;
 
 namespace DottiWebAPI.Controllers
 {
@@ -28,6 +30,44 @@ namespace DottiWebAPI.Controllers
 
             if (Socios.IsOk)
             {
+                return Ok(new { Socios = Socios.Data });
+            }
+            else
+            {
+                return BadRequest(new { message = Socios.Error });
+            }
+        }
+
+        [HttpGet]
+        [Route("ReportCadSocios")]
+        public IActionResult ReportCadSocios()
+        {
+            var Socios = _CadSocios.GetAllSocios();
+
+            if (Socios.IsOk)
+            {
+                var partcip = _CadSocios.getallParticipacoes();
+
+                if (partcip.IsOk)
+                {
+                    byte[] ByteReport;
+                    var webreport = new WebReport();
+                    var arquivoReport = Path.Combine(".\\Report", "SociosReport.frx");
+                    var arquivoPDF = $"SociosReport-{DateTime.Now.Hour}{DateTime.Now.Minute}{DateTime.Now.Second}{DateTime.Now.Millisecond}.pdf";
+                    webreport.Report.Load(arquivoReport);
+                    webreport.Report.Dictionary.RegisterBusinessObject(Socios.Data, "LstSocios", 10, true);
+                    webreport.Report.Dictionary.RegisterBusinessObject(partcip.Data, "LstPartic", 10, true);
+                    webreport.Report.Save(arquivoReport);
+                    webreport.Report.Prepare();
+
+                    using MemoryStream stream = new MemoryStream();
+                    webreport.Report.Export(new PDFSimpleExport(), stream);
+                    stream.Flush();
+                    ByteReport = stream.ToArray();
+
+                    return File(ByteReport, "application/pdf", arquivoPDF, true);
+                }
+                
                 return Ok(new { Socios = Socios.Data });
             }
             else

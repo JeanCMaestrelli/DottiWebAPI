@@ -1,5 +1,11 @@
-﻿using System.Text.RegularExpressions;
+﻿using Dapper;
+using DocumentFormat.OpenXml.InkML;
+using FastReport.Table;
+using Microsoft.Data.SqlClient;
+using System.Data;
 using System.Text;
+using System.Text.RegularExpressions;
+
 
 namespace DottiWebAPI.Services
 {
@@ -9,10 +15,8 @@ namespace DottiWebAPI.Services
         {
             if (texto == null) return string.Empty;
 
-            // Passo 1: Normaliza a string para decompor caracteres acentuados
             string textoNormalizado = texto.Normalize(NormalizationForm.FormD);
 
-            // Passo 2: Remove os acentos (letras em Unicode combinadas)
             StringBuilder textoSemAcentos = new StringBuilder();
             foreach (char c in textoNormalizado)
             {
@@ -22,13 +26,97 @@ namespace DottiWebAPI.Services
                 }
             }
 
-            // Passo 3: Converte de volta ao formato normal
             string textoSemAcentosFinal = textoSemAcentos.ToString().Normalize(NormalizationForm.FormC);
-
-            // Passo 4: Remove caracteres especiais com Regex
             string textoLimpo = Regex.Replace(textoSemAcentosFinal, @"[^a-zA-Z0-9\s]", "");
 
-            return textoLimpo.Trim().Replace(" ","");
+            return textoLimpo.Trim().Replace(" ", "");
+        }
+
+        public static List<T> DLookup<T>(string tableName, string whereCondition)
+        {
+            var builder = new ConfigurationBuilder()
+            .SetBasePath(Directory.GetCurrentDirectory())
+            .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
+
+            IConfiguration config = builder.Build();
+
+            string ConnectionString = config.GetConnectionString("DbConnection");
+
+            using (var connection = new SqlConnection(ConnectionString))
+            {
+                string query = $"SELECT * FROM {tableName} WHERE {whereCondition}";
+
+                var result = connection.Query<T>(query);
+
+                return result.ToList();
+            }
+        }
+        public static List<T> DLookup<T>(string Query)
+        {
+            var builder = new ConfigurationBuilder()
+            .SetBasePath(Directory.GetCurrentDirectory())
+            .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
+
+            IConfiguration config = builder.Build();
+
+            string ConnectionString = config.GetConnectionString("DbConnection");
+
+            using (var connection = new SqlConnection(ConnectionString))
+            {
+                var result = connection.Query<T>(Query);
+
+                return result.ToList();
+            }
+        }
+
+        public static string GerarCSV<T>(List<T> lista)
+        {
+            var sb = new StringBuilder();
+            var propriedades = typeof(T).GetProperties();
+
+            // Cabeçalho
+            sb.AppendLine(string.Join(";", propriedades.Select(p => p.Name)));
+
+            // Dados
+            foreach (var item in lista)
+            {
+                sb.AppendLine(string.Join(";", propriedades.Select(p => p.GetValue(item))));
+            }
+
+            return sb.ToString();
+        }
+
+        public static List<string> GetHeaderTable(string tableName)
+        {
+            var builder = new ConfigurationBuilder()
+                .SetBasePath(Directory.GetCurrentDirectory())
+                .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
+
+            IConfiguration config = builder.Build();
+            string connectionString = config.GetConnectionString("DbConnection");
+
+            List<string> columnNames = new List<string>();
+
+            using (var connection = new SqlConnection(connectionString))
+            {
+                connection.Open();
+                string query = $"SELECT * FROM {tableName} WHERE 1=0"; // Retorna apenas os metadados da tabela
+
+                using (var command = new SqlCommand(query, connection))
+                using (var reader = command.ExecuteReader(CommandBehavior.SchemaOnly))
+                {
+                    DataTable schemaTable = reader.GetSchemaTable();
+                    if (schemaTable != null)
+                    {
+                        foreach (DataRow row in schemaTable.Rows)
+                        {
+                            columnNames.Add(row["ColumnName"].ToString());
+                        }
+                    }
+                }
+            }
+
+            return columnNames;
         }
     }
 }

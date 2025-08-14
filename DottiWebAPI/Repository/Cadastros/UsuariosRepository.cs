@@ -49,7 +49,7 @@ namespace DottiWebAPI.Repository.Login
                         CODPERFIL = Usuarios.CODPERFIL,
                         NOME = Usuarios.NOME.ToUpper(),
                         ATIVO = Usuarios.ATIVO,
-                        DTALTERACAO = Usuarios.DTALTERACAO,
+                        DTALTERACAO = Convert.ToDateTime(Usuarios.DTALTERACAO),
                         CODUSUARIOALT = Usuarios.CODUSUARIOALT
                     };
 

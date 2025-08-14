@@ -14,6 +14,9 @@ using DottiWebAPI.Services;
 using System.Transactions;
 using MySqlX.XDevAPI.Common;
 using System.Collections;
+using DocumentFormat.OpenXml.Spreadsheet;
+using DocumentFormat.OpenXml.Wordprocessing;
+using Google.Protobuf.WellKnownTypes;
 
 
 namespace DottiWebAPI.Repository.Login
@@ -35,7 +38,7 @@ namespace DottiWebAPI.Repository.Login
             {
                 try
                 {
-                    var query = @"SELECT ID,DELETED,TITULO,
+                    var query = @"SELECT ID,DELETED,TITULO,EXCLUIRCALCULO,
                     FORMAT(DTLANCAMENTO, 'dd/MM/yyyy') AS DTLANCAMENTO,
                     FORMAT(DTVENCIMENTO, 'dd/MM/yyyy') AS DTVENCIMENTO,
                     FORMAT(DTBAIXA, 'dd/MM/yyyy') AS DTBAIXA,
@@ -71,6 +74,43 @@ namespace DottiWebAPI.Repository.Login
 
         }
 
+        public ResponseDto SetarContaCalculo(int ID, bool setar)
+        {
+            using (var connectionSQL = _context.CreateConnection())
+            {
+                try
+                {
+                    var query = @"UPDATE HCPAGAR SET EXCLUIRCALCULO = @EXCLUIRCALCULO 
+                            WHERE ID = @ID";
+
+                    var param = new { 
+                        ID = ID,
+                        EXCLUIRCALCULO = setar
+                    };
+
+                    var res = connectionSQL.Execute(query, param);
+
+                    return new ResponseDto
+                    {
+                        IsOk = true,
+                    };
+                }
+                catch (Exception ex)
+                {
+                    return new ResponseDto
+                    {
+                        IsOk = false,
+                        Error = ex.Message,
+                    };
+                }
+                finally
+                {
+                    connectionSQL.Close();
+                    connectionSQL.Dispose();
+                }
+            }
+        }
+
         public ResponseDtoWithData<CPagarDTO> GetAllContasPagar(string dtinicial, string dtfinal)
         {
             dtinicial = Convert.ToDateTime(dtinicial).ToString("dd/MM/yyyy");
@@ -80,7 +120,7 @@ namespace DottiWebAPI.Repository.Login
             {
                 try
                 {
-                    var query = $@"SELECT ID,DELETED,TITULO,
+                    var query = $@"SELECT ID,DELETED,TITULO,EXCLUIRCALCULO,COD_BANCO,NOME_BANCO,
                     FORMAT(DTLANCAMENTO, 'dd/MM/yyyy') AS DTLANCAMENTO,
                     FORMAT(DTVENCIMENTO, 'dd/MM/yyyy') AS DTVENCIMENTO,
                     FORMAT(DTBAIXA, 'dd/MM/yyyy') AS DTBAIXA,
@@ -89,8 +129,8 @@ namespace DottiWebAPI.Repository.Login
                     FPAGAMENTO,CANCELADO,MOTIVOCANC,
                     FORMAT(DTCRIACAO, 'dd/MM/yyyy') AS DTCRIACAO,
                     CODUSUARIOCAD 
-                    FROM HCPAGAR WHERE DELETED = 0 AND CANCELADO = 'NÃO' AND 
-                    DTBAIXA >='{dtinicial}' AND DTBAIXA < '{dtfinal}' 
+                    FROM HCPAGAR WHERE DELETED = 0 AND 
+                    DTVENCIMENTO >='{dtinicial}' AND DTVENCIMENTO < '{dtfinal}'
                     ORDER BY TITULO";
 
                     var ContasPagarSQL = connectionSQL.Query<CPagarDTO>(query);
@@ -129,7 +169,8 @@ namespace DottiWebAPI.Repository.Login
                 {
                     string query = @$"SELECT 
                     Titulo,
-                    DATE_FORMAT(`Data Lançamento`, '%d/%m/%Y') AS DataLancamento,
+                    Cod_Banco,
+                    Nome_Banco,
                     DATE_FORMAT(`Data Vencimento`, '%d/%m/%Y') AS DataVencimento,
                     DATE_FORMAT(`Data Baixa`, '%d/%m/%Y') AS DataBaixa,
                     Fornecedor,
@@ -141,7 +182,7 @@ namespace DottiWebAPI.Repository.Login
                     Cancelado,
                     `Motivo Cancelamento` AS MotivoCancelamento 
                     FROM vw_contas_a_pagar_cpr 
-                    WHERE `Data Baixa` >='{dtinicial}' AND `Data Baixa` < '{dtfinal}' 
+                    WHERE `Data Vencimento` >='{dtinicial}' AND `Data Vencimento` < '{dtfinal}' and Cod_Banco <> 1  and Cod_Banco <> 6 
                     ORDER BY Titulo";
 
                     var result = connectionMDB.Query<CPagarMdbDTO>(query);
@@ -164,7 +205,7 @@ namespace DottiWebAPI.Repository.Login
                         {
                             foreach (var item in CpagarMDB)
                             {
-                                query = $"SELECT * from HCRECEBER " +
+                                query = $"SELECT * from HCPAGAR " +
                                 $"WHERE DELETED = 0 AND TITULO = '{item.TITULO}';";
 
                                 var ContasPagarSQL = connectionSQL.Query<CPagarDTO>(query);
@@ -185,7 +226,7 @@ namespace DottiWebAPI.Repository.Login
 
                             foreach (var item in CpagarMDB)
                             {
-                                query = $"SELECT * from HCRECEBER " +
+                                query = $"SELECT * from HCPAGAR " +
                                 $"WHERE DELETED = 0 AND TITULO = '{item.TITULO}';";
 
                                 var ContasPagarSQL = connectionSQL.Query<CPagarDTO>(query);
@@ -196,10 +237,10 @@ namespace DottiWebAPI.Repository.Login
                                     continue;
                                 }
 
-                                query = @"INSERT INTO HCPAGAR (TITULO,DTLANCAMENTO,DTVENCIMENTO,DTBAIXA,FORNECEDOR,DOCUMENTO,CONTA_DRE,
+                                query = @"INSERT INTO HCPAGAR (TITULO,COD_BANCO,NOME_BANCO,DTLANCAMENTO,DTVENCIMENTO,DTBAIXA,FORNECEDOR,DOCUMENTO,CONTA_DRE,
                                     COMPLEMENTO,VBRUTO,FPAGAMENTO,CANCELADO,MOTIVOCANC,DELETED,CODUSUARIOCAD,DTCRIACAO) 
                                     VALUES 
-                                    (@TITULO,@DTLANCAMENTO,@DTVENCIMENTO,@DTBAIXA,@FORNECEDOR,@DOCUMENTO,@CONTADRE,@COMPLEMENTO,@VBRUTO,
+                                    (@TITULO,@COD_BANCO,@NOME_BANCO,@DTLANCAMENTO,@DTVENCIMENTO,@DTBAIXA,@FORNECEDOR,@DOCUMENTO,@CONTADRE,@COMPLEMENTO,@VBRUTO,
                                     @FPAGAMENTO,@CANCELADO,@MOTIVOCANC,@DELETED,@CODUSUARIOCAD,@DTCRIACAO
                                 );";
 
@@ -244,5 +285,118 @@ namespace DottiWebAPI.Repository.Login
             }
         }
 
+        public ResponseDto CadContasPagar(CPagarDTO cPagarDTO)
+        {
+            using (var connectionSQL = _context.CreateConnection())
+            {
+                try
+                {
+                    string query = "";
+                    var existe = Helper.DLookup<CPagarDTO>("HCPAGAR", $"TITULO = '{cPagarDTO.TITULO}'");
+
+                    if (existe.Count() > 0 && cPagarDTO.UPDATE == true)
+                    {
+                        query = @"UPDATE HCPAGAR SET COD_BANCO = @COD_BANCO,NOME_BANCO = @NOME_BANCO,DTLANCAMENTO = @DTLANCAMENTO,DTVENCIMENTO = @DTVENCIMENTO,DTBAIXA = @DTBAIXA,
+                                    FORNECEDOR = @FORNECEDOR,DOCUMENTO = @DOCUMENTO,CONTA_DRE = @CONTADRE,COMPLEMENTO = @COMPLEMENTO,VBRUTO = @VBRUTO,FPAGAMENTO = @FPAGAMENTO,CANCELADO = @CANCELADO,
+                                    MOTIVOCANC = @MOTIVOCANC,DELETED = @DELETED,CODUSUARIOCAD = @CODUSUARIOCAD,DTCRIACAO = @DTCRIACAO
+                                    WHERE TITULO = @TITULO;";
+                    }
+                    else if (existe.Count() == 0 && cPagarDTO.UPDATE == false)
+                    {
+                        query = @"INSERT INTO HCPAGAR (TITULO,COD_BANCO,NOME_BANCO,DTLANCAMENTO,DTVENCIMENTO,DTBAIXA,FORNECEDOR,DOCUMENTO,CONTA_DRE,
+                                    COMPLEMENTO,VBRUTO,FPAGAMENTO,CANCELADO,MOTIVOCANC,DELETED,CODUSUARIOCAD,DTCRIACAO) 
+                                    VALUES 
+                                    (@TITULO,@COD_BANCO,@NOME_BANCO,@DTLANCAMENTO,@DTVENCIMENTO,@DTBAIXA,@FORNECEDOR,@DOCUMENTO,@CONTADRE,@COMPLEMENTO,@VBRUTO,
+                                    @FPAGAMENTO,@CANCELADO,@MOTIVOCANC,@DELETED,@CODUSUARIOCAD,@DTCRIACAO
+                                );";
+                    }
+                    else
+                    {
+                        return new ResponseDto
+                        {
+                            IsOk = false,
+                            Error = "Número de Titulo Já Cadastrado Anteriormente.",
+                        };
+                    }
+
+                    var conta = new
+                    {
+                        TITULO = cPagarDTO.TITULO,
+                        COD_BANCO = cPagarDTO.COD_BANCO,
+                        NOME_BANCO = cPagarDTO.NOME_BANCO,
+                        DTLANCAMENTO = cPagarDTO.DTLANCAMENTO,
+                        DTVENCIMENTO = cPagarDTO.DTVENCIMENTO,
+                        DTBAIXA = cPagarDTO.DTBAIXA,
+                        FORNECEDOR = cPagarDTO.FORNECEDOR,
+                        DOCUMENTO = cPagarDTO.DOCUMENTO,
+                        CONTADRE = cPagarDTO.CONTA_DRE,
+                        COMPLEMENTO = cPagarDTO.COMPLEMENTO,
+                        VBRUTO = Convert.ToDecimal(cPagarDTO.VBRUTO),
+                        FPAGAMENTO = cPagarDTO.FPAGAMENTO,
+                        CANCELADO = string.IsNullOrEmpty(cPagarDTO.CANCELADO) ? "NÃO" : cPagarDTO.CANCELADO,
+                        MOTIVOCANC = cPagarDTO.MOTIVOCANC,
+                        DELETED = 0,
+                        CODUSUARIOCAD = cPagarDTO.CODUSUARIOCAD,
+                        DTCRIACAO = DateTime.Now,
+                    };
+
+                    var res2 = connectionSQL.Execute(query, conta);
+
+                    connectionSQL.Close();
+                    connectionSQL.Dispose();
+
+                    return new ResponseDto
+                    {
+                        IsOk = true,
+                    };
+
+                }
+                catch (Exception ex)
+                {
+                    return new ResponseDto
+                    {
+                        IsOk = false,
+                        Error = ex.Message,
+                    };
+
+                }
+            }
+        }
+
+        public ResponseDto ExcluirConta(int ID)
+        {
+            using (var connectionSQL = _context.CreateConnection())
+            {
+                try
+                {
+                    var query = @"DELETE FROM HCPAGAR WHERE ID = @ID";
+
+                    var param = new
+                    {
+                        ID = ID
+                    };
+
+                    var res = connectionSQL.Execute(query, param);
+
+                    return new ResponseDto
+                    {
+                        IsOk = true,
+                    };
+                }
+                catch (Exception ex)
+                {
+                    return new ResponseDto
+                    {
+                        IsOk = false,
+                        Error = ex.Message,
+                    };
+                }
+                finally
+                {
+                    connectionSQL.Close();
+                    connectionSQL.Dispose();
+                }
+            }
+        }
     }
 }

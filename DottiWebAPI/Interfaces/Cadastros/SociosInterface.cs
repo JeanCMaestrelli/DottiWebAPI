@@ -7,8 +7,9 @@ namespace DottiWebAPI.Interfaces.Cadastros
         public ResponseDto CadastrarSocios(SociosDTO socio);
         public ResponseDto AtualizarSocios(SociosDTO socio);
         public ResponseDto DeletarSocios(string codsocio);
-        public ResponseDtoWithData<SociosDTO> GetAllSocios();//getallParticipacoes
+        public ResponseDtoWithData<SociosDTO> GetAllSocios();
         public ResponseDtoWithData<ParticipacaoDTO> getallParticipacoes(int CODSOCIO);
+        public ResponseDtoWithData<ParticipacaoDTO> getallParticipacoes();
         public ResponseDtoWithData<HParticipacaoDTO> getallHParticipacoes(int CODSOCIO);
     }
 }

@@ -32,6 +32,7 @@ namespace GestãoAluguel.AutoMapper
                 .ForMember(dest => dest.MOTIVOCANC, opt => opt.MapFrom(src => src.MotivoCancelamento.ToUpper()))
                 .ForMember(dest => dest.CODUSUARIOCAD, opt => opt.MapFrom(src => "1"))
                 .ForMember(dest => dest.DTCRIACAO, opt => opt.MapFrom(src => DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss")))
+                .ForMember(dest => dest.NOME_BANCO, opt => opt.MapFrom(src => src.Nome_Banco.ToUpper()))
                 .ReverseMap();
 
 

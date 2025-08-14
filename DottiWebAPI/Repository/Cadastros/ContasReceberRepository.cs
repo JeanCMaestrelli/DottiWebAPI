@@ -36,7 +36,7 @@ namespace DottiWebAPI.Repository.Login
                 try
                 {
                     var query = @"SELECT 
-                    ID,DELETED,NF,TITULO,
+                    ID,DELETED,EXCLUIRCALCULO,NF,TITULO,
                     FORMAT(EMISSAONF, 'dd/MM/yyyy') AS EMISSAONF,
                     FORMAT(DTLANCAMENTO, 'dd/MM/yyyy') AS DTLANCAMENTO,
                     CLIENTE,
@@ -88,7 +88,7 @@ namespace DottiWebAPI.Repository.Login
                 {
                     var query = @"
                 SELECT 
-                    ID, DELETED, NF, TITULO,
+                    ID, DELETED, EXCLUIRCALCULO, NF, TITULO,
                     FORMAT(EMISSAONF, 'dd/MM/yyyy') AS EMISSAONF,
                     FORMAT(DTLANCAMENTO, 'dd/MM/yyyy') AS DTLANCAMENTO,
                     CLIENTE,
@@ -103,7 +103,7 @@ namespace DottiWebAPI.Repository.Login
                     FORMAT(DTCRIACAO, 'dd/MM/yyyy') AS DTCRIACAO,
                     CODUSUARIOCAD 
                 FROM HCRECEBER
-                WHERE DELETED = 0 AND CANCELADO = 'NÃO' AND (
+                WHERE DELETED = 0 AND (
                     (EMISSAONF >= @DataInicial AND EMISSAONF < @DataFinal)
                     OR 
                     (DTBAIXA >= @DataInicial AND DTBAIXA < @DataFinal)
@@ -141,18 +141,6 @@ namespace DottiWebAPI.Repository.Login
             }
         }
 
-        public List<T> DLookup<T>(string tableName, string whereCondition)
-        {
-            using (var connection = _context.CreateConnection())
-            {
-                string query = $"SELECT * FROM {tableName} WHERE {whereCondition}";
-
-                var result = connection.Query<T>(query);
-
-                return result.ToList();
-            }
-        }
-
         public ResponseDto SincReceber(string datainicial, string datafinal)
         {
             datainicial = Convert.ToDateTime(datainicial).ToString("yyyy-MM-dd");
@@ -167,7 +155,6 @@ namespace DottiWebAPI.Repository.Login
                                         NF,
                                         `Título` AS Titulo,
                                         DATE_FORMAT(`Emissão NF`, '%d/%m/%Y') AS EmissaoNF,
-                                        DATE_FORMAT(`Data Lançamento`, '%d/%m/%Y') AS DataLancamento,
                                         Cliente,
                                         DATE_FORMAT(`Data Vencimento`, '%d/%m/%Y') AS DataVencimento,
                                         DATE_FORMAT(`Data Baixa`, '%d/%m/%Y') AS DataBaixa,
@@ -193,7 +180,6 @@ namespace DottiWebAPI.Repository.Login
                                         NF,
                                         `Título` AS Titulo,
                                         DATE_FORMAT(`Emissão NF`, '%d/%m/%Y') AS EmissaoNF,
-                                        DATE_FORMAT(`Data Lançamento`, '%d/%m/%Y') AS DataLancamento,
                                         Cliente,
                                         DATE_FORMAT(`Data Vencimento`, '%d/%m/%Y') AS DataVencimento,
                                         DATE_FORMAT(`Data Baixa`, '%d/%m/%Y') AS DataBaixa,
@@ -220,7 +206,6 @@ namespace DottiWebAPI.Repository.Login
                                         NF,
                                         `Título` AS Titulo,
                                         DATE_FORMAT(`Emissão NF`, '%d/%m/%Y') AS EmissaoNF,
-                                        DATE_FORMAT(`Data Lançamento`, '%d/%m/%Y') AS DataLancamento,
                                         Cliente,
                                         DATE_FORMAT(`Data Vencimento`, '%d/%m/%Y') AS DataVencimento,
                                         DATE_FORMAT(`Data Baixa`, '%d/%m/%Y') AS DataBaixa,
@@ -338,6 +323,80 @@ namespace DottiWebAPI.Repository.Login
                 {
                     connectionMDB.Close();
                     connectionMDB.Dispose();
+                }
+            }
+        }
+
+        public ResponseDto ExcluirConta(int ID)
+        {
+            using (var connectionSQL = _context.CreateConnection())
+            {
+                try
+                {
+                    var query = @"DELETE FROM HCRECEBER WHERE ID = @ID";
+
+                    var param = new
+                    {
+                        ID = ID
+                    };
+
+                    var res = connectionSQL.Execute(query, param);
+
+                    return new ResponseDto
+                    {
+                        IsOk = true,
+                    };
+                }
+                catch (Exception ex)
+                {
+                    return new ResponseDto
+                    {
+                        IsOk = false,
+                        Error = ex.Message,
+                    };
+                }
+                finally
+                {
+                    connectionSQL.Close();
+                    connectionSQL.Dispose();
+                }
+            }
+        }
+
+        public ResponseDto SetarContaCalculo(int ID, bool setar)
+        {
+            using (var connectionSQL = _context.CreateConnection())
+            {
+                try
+                {
+                    var query = @"UPDATE HCRECEBER SET EXCLUIRCALCULO = @EXCLUIRCALCULO 
+                            WHERE ID = @ID";
+
+                    var param = new
+                    {
+                        ID = ID,
+                        EXCLUIRCALCULO = setar
+                    };
+
+                    var res = connectionSQL.Execute(query, param);
+
+                    return new ResponseDto
+                    {
+                        IsOk = true,
+                    };
+                }
+                catch (Exception ex)
+                {
+                    return new ResponseDto
+                    {
+                        IsOk = false,
+                        Error = ex.Message,
+                    };
+                }
+                finally
+                {
+                    connectionSQL.Close();
+                    connectionSQL.Dispose();
                 }
             }
         }

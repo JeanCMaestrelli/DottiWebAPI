@@ -21,15 +21,17 @@ namespace DottiWebAPI.Repository.Cadastros
                 try
                 {
                     var query = "update Crendimentos set " +
+                        "CODBANCO = @CODBANCO," +
                         "VALOR = @VALOR," +
                         "DATA = @DATA," +
                         "CODCPJ = @CODCPJ," +
                         "DTALTERACAO = @DTALTERACAO," +
                         "CODUSUARIOALT =  @CODUSUARIOALT " +
-                        "where  CODBANCO = @CODBANCO";
+                        "where  CODRENDIMENTO = @CODRENDIMENTO";
 
                     var tipo = new
                     {
+                        CODRENDIMENTO = rendimentos.CODRENDIMENTO,
                         CODBANCO = rendimentos.CODBANCO,
                         VALOR = rendimentos.VALOR.Replace(".","").Replace(",","."),
                         DATA = Convert.ToDateTime(rendimentos.DATA),
