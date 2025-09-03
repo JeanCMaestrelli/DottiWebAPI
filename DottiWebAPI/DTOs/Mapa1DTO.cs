@@ -141,6 +141,8 @@
         public string? PARTICF { get; set; }
         public string? VALORFORMAT { get; set; }
         public string? ORIGEM { get; set; }
+        public string? TOTALMAPA { get; set; }
+        public string? DESCMAPA { get; set; }
         public List<RelatorioDistCentrosCustoDTO>? CENTROSCUSTO { get; set; } = new List<RelatorioDistCentrosCustoDTO>();
 
     }
@@ -151,6 +153,7 @@
         public string? CODSOCIO { get; set; } = "";
         public string? CODNUCLEO { get; set; } = "";
         public string? NUCLEO { get; set; } = "";
+        public string? TOTALNUCLEO { get; set; } = "";
         public string? PORCENTF { get; set; } = "";
         public string? VALORFORMAT { get; set; } = "";
     }

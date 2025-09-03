@@ -1,22 +1,23 @@
 ﻿
-using System.Data;
-using DottiWebAPI.DTOs;
-using DottiWebAPI.Interfaces.Login;
-using DottiWebAPI.Context;
 using Dapper;
-using System.Collections.Generic;
-using DottiWebAPI.Interfaces.Calculo;
-using Microsoft.Data.SqlClient;
+using DocumentFormat.OpenXml.Office2010.ExcelAc;
+using DottiWebAPI.Context;
+using DottiWebAPI.DTOs;
 using DottiWebAPI.Interfaces.Cadastros;
-using System.Runtime.Intrinsics.X86;
-using System.Globalization;
-using System.Collections;
-using Org.BouncyCastle.Asn1.Crmf;
-using Mysqlx.Crud;
-using System.Security.Policy;
+using DottiWebAPI.Interfaces.Calculo;
+using DottiWebAPI.Interfaces.Login;
 using DottiWebAPI.Services;
 using FastReport.Data;
-using DocumentFormat.OpenXml.Office2010.ExcelAc;
+using Microsoft.Data.SqlClient;
+using Mysqlx.Crud;
+using Org.BouncyCastle.Asn1.Crmf;
+using System.Collections;
+using System.Collections.Generic;
+using System.Data;
+using System.Globalization;
+using System.Runtime.ConstrainedExecution;
+using System.Runtime.Intrinsics.X86;
+using System.Security.Policy;
 
 
 namespace DottiWebAPI.Repository.Login
@@ -959,7 +960,7 @@ namespace DottiWebAPI.Repository.Login
 
                         //############## CALCULO IMPOSTOS CENTROS CUSTO #####################################
 
-                        var totaisImpostos = new List<Mapa1TotaisDTO>();
+                                var totaisImpostos = new List<Mapa1TotaisDTO>();
                                 var totaisImpostosCCusto = new List<Mapa1CentroCustoDTO>();
 
                              //************* CALCULO SOBRE BASE DE IMPOSTOS ***********************
@@ -1043,6 +1044,56 @@ namespace DottiWebAPI.Repository.Login
                             res = connection.Execute(insertTotais, totaisImpostos);
 
                             res = connection.Execute(insertQuery, totaisImpostosCCusto);
+
+                            //************* CALCULO SOBRE RECEITAS FINANCEIRAS *******************
+
+                            var totalizadorImpostos = new List<Mapa1TotaisDTO>();
+                            var totalizadorImpostosCCusto = new List<Mapa1CentroCustoDTO>();
+
+                            var cgerenciais = new Dictionary<int, string>
+                            {
+                                {1, "2.2"},
+                                {2, "2.3"},
+                                {3, "2.4"}
+                            };
+
+                            foreach(var cgr in cgerenciais)
+                            {
+                                var ti = totaisImpostos.Where(x => x.CGERENCIAL == cgr.Value).Sum(x => x.TOTAIS);
+                                totais = new Mapa1TotaisDTO
+                                {
+                                    CODMAPA1 = CodNovoMapa,
+                                    CGERENCIAL = $"{cgr.Value}.1",
+                                    TOTAIS = ti,
+                                    PARTIC = decimal.Round( ((ti*100)/TotalBaseCalcImpostosLiq) , 14)
+                                };
+
+                                totalizadorImpostos.Add(totais);
+
+                                foreach (var bimp in CentrosCusto)
+                                {
+                                    var somaImpostos = totaisImpostosCCusto.Where(x => x.CODNUCLEO == bimp.CODNUCLEO && x.CGERENCIAL == cgr.Value).Sum(x => x.VALOR);
+                                    var bi = BaseImpostosLiq.Where(x => x.CODNUCLEO == bimp.CODNUCLEO).Sum(x => x.VALOR);
+
+                                    var calculo = new Mapa1CentroCustoDTO
+                                    {
+                                        CODMAPA1 = CodNovoMapa,
+                                        CGERENCIAL = $"{cgr.Value}.1",
+                                        CODNUCLEO = bimp.CODNUCLEO,
+                                        NUCLEO = bimp.NUCLEO ?? "SEM DESCRIÇÃO",
+                                        PORCENT = decimal.Round(((somaImpostos * 100) / bi), 14),
+                                        VALOR = decimal.Round(somaImpostos, 14),
+                                    };
+
+                                    totalizadorImpostosCCusto.Add(calculo);
+                                }
+                            }
+
+                            //************* CALCULO SOBRE RECEITAS FINANCEIRAS *******************
+
+                            res = connection.Execute(insertTotais, totalizadorImpostos);
+
+                            res = connection.Execute(insertQuery, totalizadorImpostosCCusto);
 
                         //###################################################################################
 

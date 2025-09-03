@@ -1,17 +1,19 @@
 ﻿
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+using ClosedXML.Excel;
+using DocumentFormat.OpenXml.Spreadsheet;
 using DottiWebAPI.DTOs;
 using DottiWebAPI.Interfaces;
 using DottiWebAPI.Interfaces.Calculo;
 using DottiWebAPI.Service;
-using FastReport.Web;
-using FastReport.Export.PdfSimple;
-using FastReport.Export.Image;
-using Microsoft.CodeAnalysis.VisualBasic.Syntax;
-using ClosedXML.Excel;
 using DottiWebAPI.Services;
+using FastReport.Export.Image;
+using FastReport.Export.PdfSimple;
+using FastReport.Web;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.CodeAnalysis.VisualBasic.Syntax;
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace DottiWebAPI.Controllers
 {
@@ -24,7 +26,57 @@ namespace DottiWebAPI.Controllers
         {
             _CadMapa1 = CadMapa1Interface;
         }
+        [HttpPost]
+        [Route("ImprimirMapa")]
+        [Authorize]
+        public IActionResult ImprimirMapa([FromBody] ImagemRequest request)
+        {
+            if (string.IsNullOrEmpty(request.Imagem))
+                return BadRequest("Imagem não enviada.");
 
+            var filePath = Path.Combine(".\\Report", $"relatorio.png");
+
+            try
+            {
+                var base64Data = Regex.Replace(request.Imagem, @"^data:image\/[a-zA-Z]+;base64,", string.Empty);
+
+                byte[] imageBytes = Convert.FromBase64String(base64Data);
+
+                System.IO.File.WriteAllBytesAsync(filePath, imageBytes);
+
+                byte[] ByteReport;
+                var webreport = new WebReport();
+                var arquivoReport = Path.Combine(".\\Report", "MapaGeralReport.frx");
+                var arquivoPDF = $"MapaGeralReport_{DateTime.Now:HHmmssfff}.pdf";
+
+                webreport.Report.Load(arquivoReport);
+                webreport.Report.SetParameterValue("ImagemMapa", filePath);
+                webreport.Report.SetParameterValue("Socio", request.Socio);
+                webreport.Report.SetParameterValue("Periodo", request.Periodo);
+
+                webreport.Report.Save(arquivoReport);
+                webreport.Report.Prepare();
+
+                using MemoryStream stream = new MemoryStream();
+                webreport.Report.Export(new PDFSimpleExport(), stream);
+                stream.Flush();
+                ByteReport = stream.ToArray();
+
+                System.IO.File.Delete(filePath);
+
+                return File(ByteReport, "application/pdf", arquivoPDF, true);
+            }
+            catch (Exception ex)
+            {
+                System.IO.File.Delete(filePath);
+                return BadRequest(new
+                {
+                    status = 400,
+                    statusText = "Bad Request",
+                    message = $"Erro ao processar imagem: {ex.Message}"
+                });
+            }
+        }
         [HttpGet]
         [Route("FecharMapa")]
         [Authorize]
@@ -85,37 +137,42 @@ namespace DottiWebAPI.Controllers
                 // Criando a aba Receita total
                 var wsReceitaTotal = workbook.Worksheets.Add("1.1 - RECEITA TOTAL");
 
-                var headersReceber = Helper.GetHeaderTable("HCRECEBER").ToArray();
+                // Criando os cabeçalhos
+                var headersReceber = new[]
+                {
+                    "DOCUMENTO", "TITULO", "NF", "EMISSAONF", "DTVENCIMENTO",
+                    "DTBAIXA", "CLIENTE", "CONTADRE",
+                    "VBRUTO", "VALOR", "VALORCC", "DESCRICAOCC", "PORCCENTROCUSTO",
+                    "COMPLEMENTO", "FPAGAMENTO", "DTCRIACAO", "CODUSUARIOCAD"
+                };
 
                 for (int i = 0; i < headersReceber.Length; i++)
+                {
                     wsReceitaTotal.Cell(1, i + 1).Value = headersReceber[i];
+                    wsReceitaTotal.Cell(1, i + 1).Style.Font.Bold = true;
+                }
 
                 int rowReceber = 2;
+
                 foreach (var item in CentrosCustoReceitaTotal)
                 {
-                    wsReceitaTotal.Cell(rowReceber, 1).Value = item.ID;
-                    wsReceitaTotal.Cell(rowReceber, 2).Value = item.DELETED;
-                    wsReceitaTotal.Cell(rowReceber, 3).Value = item.NF ?? "";
-                    wsReceitaTotal.Cell(rowReceber, 4).Value = item.TITULO;
-                    wsReceitaTotal.Cell(rowReceber, 5).Value = item.EMISSAONF ?? "";
-                    wsReceitaTotal.Cell(rowReceber, 6).Value = item.DTLANCAMENTO ?? "";
-                    wsReceitaTotal.Cell(rowReceber, 7).Value = item.CLIENTE ?? "";
-                    wsReceitaTotal.Cell(rowReceber, 8).Value = item.DTVENCIMENTO ?? "";
-                    wsReceitaTotal.Cell(rowReceber, 9).Value = item.DTBAIXA ?? "";
-                    wsReceitaTotal.Cell(rowReceber, 10).Value = item.DOCUMENTO ?? "";
-                    wsReceitaTotal.Cell(rowReceber, 11).Value = item.CONTA_DRE ?? "";
-                    wsReceitaTotal.Cell(rowReceber, 12).Value = item.COMPLEMENTO ?? "";
-                    wsReceitaTotal.Cell(rowReceber, 13).Value = Convert.ToDecimal(item.VBRUTO,CultureInfo.InvariantCulture);
-                    wsReceitaTotal.Cell(rowReceber, 14).Value = Convert.ToDecimal(item.VALOR, CultureInfo.InvariantCulture);
-                    wsReceitaTotal.Cell(rowReceber, 15).Value = item.CENTROCUSTO ?? "";
-                    wsReceitaTotal.Cell(rowReceber, 16).Value = item.PORCCENTROCUSTO ?? "";
-                    wsReceitaTotal.Cell(rowReceber, 17).Value = item.DESCRICAOCC ?? "";
-                    wsReceitaTotal.Cell(rowReceber, 18).Value = Convert.ToDecimal(item.VALORCC, CultureInfo.InvariantCulture);
-                    wsReceitaTotal.Cell(rowReceber, 19).Value = item.FPAGAMENTO ?? "";
-                    wsReceitaTotal.Cell(rowReceber, 20).Value = item.CANCELADO ?? "";
-                    wsReceitaTotal.Cell(rowReceber, 21).Value = item.MOTIVOCANC ?? "";
-                    wsReceitaTotal.Cell(rowReceber, 22).Value = item.DTCRIACAO ?? "";
-                    wsReceitaTotal.Cell(rowReceber, 23).Value = item.CODUSUARIOCAD ?? "";
+                    wsReceitaTotal.Cell(rowReceber, 1).Value = item.DOCUMENTO;
+                    wsReceitaTotal.Cell(rowReceber, 2).Value = item.TITULO;
+                    wsReceitaTotal.Cell(rowReceber, 3).Value = item.NF;
+                    wsReceitaTotal.Cell(rowReceber, 4).Value = Formatte(item.EMISSAONF);
+                    wsReceitaTotal.Cell(rowReceber, 5).Value = Formatte(item.DTVENCIMENTO);
+                    wsReceitaTotal.Cell(rowReceber, 6).Value = Formatte(item.DTBAIXA);
+                    wsReceitaTotal.Cell(rowReceber, 7).Value = item.CLIENTE;
+                    wsReceitaTotal.Cell(rowReceber, 8).Value = item.CONTA_DRE;
+                    wsReceitaTotal.Cell(rowReceber, 9).Value = item.VBRUTO;
+                    wsReceitaTotal.Cell(rowReceber, 10).Value = item.VALOR;
+                    wsReceitaTotal.Cell(rowReceber, 11).Value = item.VALORCC;
+                    wsReceitaTotal.Cell(rowReceber, 12).Value = item.DESCRICAOCC;
+                    wsReceitaTotal.Cell(rowReceber, 13).Value = item.PORCCENTROCUSTO;
+                    wsReceitaTotal.Cell(rowReceber, 14).Value = item.COMPLEMENTO;
+                    wsReceitaTotal.Cell(rowReceber, 15).Value = item.FPAGAMENTO;
+                    wsReceitaTotal.Cell(rowReceber, 16).Value = Formatte(item.DTCRIACAO);
+                    wsReceitaTotal.Cell(rowReceber, 17).Value = item.CODUSUARIOCAD;
 
                     rowReceber++;
                 }
@@ -124,7 +181,10 @@ namespace DottiWebAPI.Controllers
                 var wsBloqueio = workbook.Worksheets.Add("1.2 - BLOQUEIO RECEITA");
 
                 for (int i = 0; i < headersReceber.Length; i++)
+                {
                     wsBloqueio.Cell(1, i + 1).Value = headersReceber[i];
+                    wsBloqueio.Cell(1, i + 1).Style.Font.Bold = true;
+                }
 
 
                 var lstReceitaBloqueada = Helper.DLookup<CReceberDTO>("HCRECEBER",
@@ -138,38 +198,35 @@ namespace DottiWebAPI.Controllers
                 rowReceber = 2;
                 foreach (var item in CentrosCustoReceitaBloqueada)
                 {
-                    wsBloqueio.Cell(rowReceber, 1).Value = item.ID;
-                    wsBloqueio.Cell(rowReceber, 2).Value = item.DELETED;
-                    wsBloqueio.Cell(rowReceber, 3).Value = item.NF ?? "";
-                    wsBloqueio.Cell(rowReceber, 4).Value = item.TITULO;
-                    wsBloqueio.Cell(rowReceber, 5).Value = item.EMISSAONF ?? "";
-                    wsBloqueio.Cell(rowReceber, 6).Value = item.DTLANCAMENTO ?? "";
-                    wsBloqueio.Cell(rowReceber, 7).Value = item.CLIENTE ?? "";
-                    wsBloqueio.Cell(rowReceber, 8).Value = item.DTVENCIMENTO ?? "";
-                    wsBloqueio.Cell(rowReceber, 9).Value = item.DTBAIXA ?? "";
-                    wsBloqueio.Cell(rowReceber, 10).Value = item.DOCUMENTO ?? "";
-                    wsBloqueio.Cell(rowReceber, 11).Value = item.CONTA_DRE ?? "";
-                    wsBloqueio.Cell(rowReceber, 12).Value = item.COMPLEMENTO ?? "";
-                    wsBloqueio.Cell(rowReceber, 13).Value = Convert.ToDecimal(item.VBRUTO,CultureInfo.InvariantCulture);
-                    wsBloqueio.Cell(rowReceber, 14).Value = Convert.ToDecimal(item.VALOR, CultureInfo.InvariantCulture);
-                    wsBloqueio.Cell(rowReceber, 15).Value = item.CENTROCUSTO ?? "";
-                    wsBloqueio.Cell(rowReceber, 16).Value = item.PORCCENTROCUSTO ?? "";
-                    wsBloqueio.Cell(rowReceber, 17).Value = item.DESCRICAOCC ?? "";
-                    wsBloqueio.Cell(rowReceber, 18).Value = Convert.ToDecimal(item.VALORCC, CultureInfo.InvariantCulture);
-                    wsBloqueio.Cell(rowReceber, 19).Value = item.FPAGAMENTO ?? "";
-                    wsBloqueio.Cell(rowReceber, 20).Value = item.CANCELADO ?? "";
-                    wsBloqueio.Cell(rowReceber, 21).Value = item.MOTIVOCANC ?? "";
-                    wsBloqueio.Cell(rowReceber, 22).Value = item.DTCRIACAO ?? "";
-                    wsBloqueio.Cell(rowReceber, 23).Value = item.CODUSUARIOCAD ?? "";
+                    wsBloqueio.Cell(rowReceber, 1).Value = item.DOCUMENTO;
+                    wsBloqueio.Cell(rowReceber, 2).Value = item.TITULO;
+                    wsBloqueio.Cell(rowReceber, 3).Value = item.NF;
+                    wsBloqueio.Cell(rowReceber, 4).Value = Formatte(item.EMISSAONF);
+                    wsBloqueio.Cell(rowReceber, 5).Value = Formatte(item.DTVENCIMENTO);
+                    wsBloqueio.Cell(rowReceber, 6).Value = Formatte(item.DTBAIXA);
+                    wsBloqueio.Cell(rowReceber, 7).Value = item.CLIENTE;
+                    wsBloqueio.Cell(rowReceber, 8).Value = item.CONTA_DRE;
+                    wsBloqueio.Cell(rowReceber, 9).Value = item.VBRUTO;
+                    wsBloqueio.Cell(rowReceber, 10).Value = item.VALOR;
+                    wsBloqueio.Cell(rowReceber, 11).Value = item.VALORCC;
+                    wsBloqueio.Cell(rowReceber, 12).Value = item.DESCRICAOCC;
+                    wsBloqueio.Cell(rowReceber, 13).Value = item.PORCCENTROCUSTO;
+                    wsBloqueio.Cell(rowReceber, 14).Value = item.COMPLEMENTO;
+                    wsBloqueio.Cell(rowReceber, 15).Value = item.FPAGAMENTO;
+                    wsBloqueio.Cell(rowReceber, 16).Value = Formatte(item.DTCRIACAO);
+                    wsBloqueio.Cell(rowReceber, 17).Value = item.CODUSUARIOCAD;
 
                     rowReceber++;
                 }
 
                 // Criando a aba receitas Liberadas
                 var wsReceitasLiberadas = workbook.Worksheets.Add("1.3 - RECEITAS LIBERADAS");
-
+                    
                 for (int i = 0; i < headersReceber.Length; i++)
+                {
                     wsReceitasLiberadas.Cell(1, i + 1).Value = headersReceber[i];
+                    wsReceitasLiberadas.Cell(1, i + 1).Style.Font.Bold = true;
+                }
 
 
                 var lstReceitaLiberada = Helper.DLookup<CReceberDTO>("HCRECEBER",
@@ -185,29 +242,23 @@ namespace DottiWebAPI.Controllers
                 rowReceber = 2;
                 foreach (var item in CentrosCustoReceitaLiberada)
                 {
-                    wsReceitasLiberadas.Cell(rowReceber, 1).Value = item.ID;
-                    wsReceitasLiberadas.Cell(rowReceber, 2).Value = item.DELETED;
-                    wsReceitasLiberadas.Cell(rowReceber, 3).Value = item.NF ?? "";
-                    wsReceitasLiberadas.Cell(rowReceber, 4).Value = item.TITULO;
-                    wsReceitasLiberadas.Cell(rowReceber, 5).Value = item.EMISSAONF ?? "";
-                    wsReceitasLiberadas.Cell(rowReceber, 6).Value = item.DTLANCAMENTO ?? "";
-                    wsReceitasLiberadas.Cell(rowReceber, 7).Value = item.CLIENTE ?? "";
-                    wsReceitasLiberadas.Cell(rowReceber, 8).Value = item.DTVENCIMENTO ?? "";
-                    wsReceitasLiberadas.Cell(rowReceber, 9).Value = item.DTBAIXA ?? "";
-                    wsReceitasLiberadas.Cell(rowReceber, 10).Value = item.DOCUMENTO ?? "";
-                    wsReceitasLiberadas.Cell(rowReceber, 11).Value = item.CONTA_DRE ?? "";
-                    wsReceitasLiberadas.Cell(rowReceber, 12).Value = item.COMPLEMENTO ?? "";
-                    wsReceitasLiberadas.Cell(rowReceber, 13).Value = Convert.ToDecimal(item.VBRUTO, CultureInfo.InvariantCulture);
-                    wsReceitasLiberadas.Cell(rowReceber, 14).Value = Convert.ToDecimal(item.VALOR, CultureInfo.InvariantCulture);
-                    wsReceitasLiberadas.Cell(rowReceber, 15).Value = item.CENTROCUSTO ?? "";
-                    wsReceitasLiberadas.Cell(rowReceber, 16).Value = item.PORCCENTROCUSTO ?? "";
-                    wsReceitasLiberadas.Cell(rowReceber, 17).Value = item.DESCRICAOCC ?? "";
-                    wsReceitasLiberadas.Cell(rowReceber, 18).Value = Convert.ToDecimal(item.VALORCC, CultureInfo.InvariantCulture);
-                    wsReceitasLiberadas.Cell(rowReceber, 19).Value = item.FPAGAMENTO ?? "";
-                    wsReceitasLiberadas.Cell(rowReceber, 20).Value = item.CANCELADO ?? "";
-                    wsReceitasLiberadas.Cell(rowReceber, 21).Value = item.MOTIVOCANC ?? "";
-                    wsReceitasLiberadas.Cell(rowReceber, 22).Value = item.DTCRIACAO ?? "";
-                    wsReceitasLiberadas.Cell(rowReceber, 23).Value = item.CODUSUARIOCAD ?? "";
+                    wsReceitasLiberadas.Cell(rowReceber, 1).Value = item.DOCUMENTO;
+                    wsReceitasLiberadas.Cell(rowReceber, 2).Value = item.TITULO;
+                    wsReceitasLiberadas.Cell(rowReceber, 3).Value = item.NF;
+                    wsReceitasLiberadas.Cell(rowReceber, 4).Value = Formatte(item.EMISSAONF);
+                    wsReceitasLiberadas.Cell(rowReceber, 5).Value = Formatte(item.DTVENCIMENTO);
+                    wsReceitasLiberadas.Cell(rowReceber, 6).Value = Formatte(item.DTBAIXA); ;
+                    wsReceitasLiberadas.Cell(rowReceber, 7).Value = item.CLIENTE;
+                    wsReceitasLiberadas.Cell(rowReceber, 8).Value = item.CONTA_DRE;
+                    wsReceitasLiberadas.Cell(rowReceber, 9).Value = item.VBRUTO;
+                    wsReceitasLiberadas.Cell(rowReceber, 10).Value = item.VALOR;
+                    wsReceitasLiberadas.Cell(rowReceber, 11).Value = item.VALORCC;
+                    wsReceitasLiberadas.Cell(rowReceber, 12).Value = item.DESCRICAOCC;
+                    wsReceitasLiberadas.Cell(rowReceber, 13).Value = item.PORCCENTROCUSTO;
+                    wsReceitasLiberadas.Cell(rowReceber, 14).Value = item.COMPLEMENTO;
+                    wsReceitasLiberadas.Cell(rowReceber, 15).Value = item.FPAGAMENTO;
+                    wsReceitasLiberadas.Cell(rowReceber, 16).Value = Formatte(item.DTCRIACAO);
+                    wsReceitasLiberadas.Cell(rowReceber, 17).Value = item.CODUSUARIOCAD;
 
                     rowReceber++;
                 }
@@ -220,34 +271,31 @@ namespace DottiWebAPI.Controllers
                 var wsRepasse = workbook.Worksheets.Add("1.4 - REPASSE DE HONORARIO");
 
                 for (int i = 0; i < headersReceber.Length; i++)
+                {
                     wsRepasse.Cell(1, i + 1).Value = headersReceber[i];
+                    wsRepasse.Cell(1, i + 1).Style.Font.Bold = true;
+                }
 
                 rowReceber = 2;
                 foreach (var item in CentrosCustoRepasse)
                 {
-                    wsRepasse.Cell(rowReceber, 1).Value = item.ID;
-                    wsRepasse.Cell(rowReceber, 2).Value = item.DELETED;
-                    wsRepasse.Cell(rowReceber, 3).Value = item.NF ?? "";
-                    wsRepasse.Cell(rowReceber, 4).Value = item.TITULO;
-                    wsRepasse.Cell(rowReceber, 5).Value = item.EMISSAONF ?? "";
-                    wsRepasse.Cell(rowReceber, 6).Value = item.DTLANCAMENTO ?? "";
-                    wsRepasse.Cell(rowReceber, 7).Value = item.CLIENTE ?? "";
-                    wsRepasse.Cell(rowReceber, 8).Value = item.DTVENCIMENTO ?? "";
-                    wsRepasse.Cell(rowReceber, 9).Value = item.DTBAIXA ?? "";
-                    wsRepasse.Cell(rowReceber, 10).Value = item.DOCUMENTO ?? "";
-                    wsRepasse.Cell(rowReceber, 11).Value = item.CONTA_DRE ?? "";
-                    wsRepasse.Cell(rowReceber, 12).Value = item.COMPLEMENTO ?? "";
-                    wsRepasse.Cell(rowReceber, 13).Value = Convert.ToDecimal(item.VBRUTO, CultureInfo.InvariantCulture);
-                    wsRepasse.Cell(rowReceber, 14).Value = Convert.ToDecimal(item.VALOR, CultureInfo.InvariantCulture);
-                    wsRepasse.Cell(rowReceber, 15).Value = item.CENTROCUSTO ?? "";
-                    wsRepasse.Cell(rowReceber, 16).Value = item.PORCCENTROCUSTO ?? "";
-                    wsRepasse.Cell(rowReceber, 17).Value = item.DESCRICAOCC ?? "";
-                    wsRepasse.Cell(rowReceber, 18).Value = Convert.ToDecimal(item.VALORCC, CultureInfo.InvariantCulture);
-                    wsRepasse.Cell(rowReceber, 19).Value = item.FPAGAMENTO ?? "";
-                    wsRepasse.Cell(rowReceber, 20).Value = item.CANCELADO ?? "";
-                    wsRepasse.Cell(rowReceber, 21).Value = item.MOTIVOCANC ?? "";
-                    wsRepasse.Cell(rowReceber, 22).Value = item.DTCRIACAO ?? "";
-                    wsRepasse.Cell(rowReceber, 23).Value = item.CODUSUARIOCAD ?? "";
+                    wsRepasse.Cell(rowReceber, 1).Value = item.DOCUMENTO;
+                    wsRepasse.Cell(rowReceber, 2).Value = item.TITULO;
+                    wsRepasse.Cell(rowReceber, 3).Value = item.NF;
+                    wsRepasse.Cell(rowReceber, 4).Value = Formatte(item.EMISSAONF);
+                    wsRepasse.Cell(rowReceber, 5).Value = Formatte(item.DTVENCIMENTO);
+                    wsRepasse.Cell(rowReceber, 6).Value = Formatte(item.DTBAIXA);
+                    wsRepasse.Cell(rowReceber, 7).Value = item.CLIENTE;
+                    wsRepasse.Cell(rowReceber, 8).Value = item.CONTA_DRE;
+                    wsRepasse.Cell(rowReceber, 9).Value = item.VBRUTO;
+                    wsRepasse.Cell(rowReceber, 10).Value = item.VALOR;
+                    wsRepasse.Cell(rowReceber, 11).Value = item.VALORCC;
+                    wsRepasse.Cell(rowReceber, 12).Value = item.DESCRICAOCC;
+                    wsRepasse.Cell(rowReceber, 13).Value = item.PORCCENTROCUSTO;
+                    wsRepasse.Cell(rowReceber, 14).Value = item.COMPLEMENTO;
+                    wsRepasse.Cell(rowReceber, 15).Value = item.FPAGAMENTO;
+                    wsRepasse.Cell(rowReceber, 16).Value = Formatte(item.DTCRIACAO);
+                    wsRepasse.Cell(rowReceber, 17).Value = item.CODUSUARIOCAD;
 
                     rowReceber++;
                 }
@@ -263,36 +311,30 @@ namespace DottiWebAPI.Controllers
                 // Cabeçalhos da aba CPagar
                 var headersPagar = new string[]
                 {
-                "ID", "TITULO", "COD_BANCO", "NOME_BANCO", "DTLANCAMENTO", "DTVENCIMENTO",
-                "DTBAIXA", "FORNECEDOR", "DOCUMENTO", "CONTADRE", "COMPLEMENTO",
-                "VBRUTO", "FPAGAMENTO", "CANCELADO", "MOTIVOCANC", "DELETED",
-                "CODUSUARIOCAD", "DTCRIACAO"
+                    "ID", "TITULO", "NOME_BANCO", "DTVENCIMENTO","DTBAIXA", 
+                    "FORNECEDOR", "CONTADRE", "VBRUTO","COMPLEMENTO","FPAGAMENTO", "DOCUMENTO"
                 };
 
                 for (int i = 0; i < headersPagar.Length; i++)
+                {
                     worksheetPagar.Cell(1, i + 1).Value = headersPagar[i];
+                    worksheetPagar.Cell(1, i + 1).Style.Font.Bold = true;
+                }
 
                 int rowPagar = 2;
                 foreach (var item in lstContasPagar)
                 {
                     worksheetPagar.Cell(rowPagar, 1).Value = item.ID;
                     worksheetPagar.Cell(rowPagar, 2).Value = item.TITULO;
-                    worksheetPagar.Cell(rowPagar, 3).Value = item.COD_BANCO;
-                    worksheetPagar.Cell(rowPagar, 4).Value = item.NOME_BANCO ?? "";
-                    worksheetPagar.Cell(rowPagar, 5).Value = item.DTLANCAMENTO ?? "";
-                    worksheetPagar.Cell(rowPagar, 6).Value = item.DTVENCIMENTO ?? "";
-                    worksheetPagar.Cell(rowPagar, 7).Value = item.DTBAIXA ?? "";
-                    worksheetPagar.Cell(rowPagar, 8).Value = item.FORNECEDOR ?? "";
-                    worksheetPagar.Cell(rowPagar, 9).Value = item.DOCUMENTO ?? "";
-                    worksheetPagar.Cell(rowPagar, 10).Value = item.CONTA_DRE ?? "";
-                    worksheetPagar.Cell(rowPagar, 11).Value = item.COMPLEMENTO ?? "";
-                    worksheetPagar.Cell(rowPagar, 12).Value = Convert.ToDecimal(item.VBRUTO, CultureInfo.InvariantCulture);
-                    worksheetPagar.Cell(rowPagar, 13).Value = item.FPAGAMENTO ?? "";
-                    worksheetPagar.Cell(rowPagar, 14).Value = item.CANCELADO ?? "";
-                    worksheetPagar.Cell(rowPagar, 15).Value = item.MOTIVOCANC ?? "";
-                    worksheetPagar.Cell(rowPagar, 16).Value = item.DELETED;
-                    worksheetPagar.Cell(rowPagar, 17).Value = item.CODUSUARIOCAD ?? "";
-                    worksheetPagar.Cell(rowPagar, 18).Value = item.DTCRIACAO ?? "";
+                    worksheetPagar.Cell(rowPagar, 3).Value = item.NOME_BANCO;
+                    worksheetPagar.Cell(rowPagar, 4).Value = Formatte(item.DTVENCIMENTO);
+                    worksheetPagar.Cell(rowPagar, 5).Value = Formatte(item.DTBAIXA);
+                    worksheetPagar.Cell(rowPagar, 6).Value = item.FORNECEDOR;
+                    worksheetPagar.Cell(rowPagar, 7).Value = item.CONTA_DRE;
+                    worksheetPagar.Cell(rowPagar, 8).Value = item.VBRUTO;
+                    worksheetPagar.Cell(rowPagar, 9).Value = item.COMPLEMENTO;
+                    worksheetPagar.Cell(rowPagar, 10).Value = item.FPAGAMENTO;
+                    worksheetPagar.Cell(rowPagar, 11).Value = item.DOCUMENTO;
 
                     rowPagar++;
                 }
@@ -636,5 +678,21 @@ namespace DottiWebAPI.Controllers
                 return BadRequest(new { message = retorno.Error });
             }
         }
+
+        private string Formatte(string date)
+        {
+            if(string.IsNullOrEmpty(date))
+            {
+                return "";
+            }
+
+            DateTime data = Convert.ToDateTime(date, new CultureInfo("en-US"));
+            string dataFormatada = data.ToString("dd/MM/yyyy");
+            return dataFormatada;
+
+        }
     }
+
+
+
 }

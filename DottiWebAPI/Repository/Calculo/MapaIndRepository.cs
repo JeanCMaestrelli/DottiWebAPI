@@ -161,24 +161,47 @@ namespace DottiWebAPI.Repository.Login
                     //############## BUSCA MAPA1 ###########################################
 
                     //############## BUSCA PARTICIPAÇÕES ###########################################
-                    query = @$"select 
-                            ROW_NUMBER() OVER (ORDER BY CGERENCIAL.CGERENCIAL) AS CODIGO,
-                            MAPA1TOTAIS.CODMAPA1,
-                            CGERENCIAL.CGERENCIAL,
-                            CGERENCIAL.DESCRICAO,
-                            CIMPOSTOS.CODIMPOSTO,
-                            CIMPOSTOS.DESCRICAO AS IMPOSTO,
-                            MAPA1TOTAIS.PARTIC,
-                            FORMAT(MAPA1TOTAIS.PARTIC, 'N', 'pt-BR') AS PARTICF,
-                            MAPA1TOTAIS.TOTAIS,
-                            FORMAT(MAPA1TOTAIS.TOTAIS, 'N', 'pt-BR') AS VALORFORMAT
-                            from CGERENCIAL
-                            LEFT JOIN MAPA1TOTAIS ON
-                            CGERENCIAL.CGERENCIAL = MAPA1TOTAIS.CGERENCIAL 
-                            LEFT JOIN CIMPOSTOS ON 
-                            MAPA1TOTAIS.CODIMPOSTO = CIMPOSTOS.CODIMPOSTO 
-                            WHERE MAPA1TOTAIS.CODMAPA1 = {codigo} 
-                            order by CGERENCIAL.cgerencial";
+                    query = @$"SELECT
+    ROW_NUMBER() OVER (
+        ORDER BY 
+            CASE 
+                WHEN CGERENCIAL.CGERENCIAL = '2.2' THEN
+                    CASE MAPA1TOTAIS.CODIMPOSTO
+                        WHEN 9 THEN 1
+                        WHEN 16 THEN 2
+                        WHEN 14 THEN 3
+                        ELSE 999
+                    END
+                ELSE 0
+            END,
+            CGERENCIAL.CGERENCIAL
+    ) AS CODIGO,
+    MAPA1TOTAIS.CODMAPA1,
+    CGERENCIAL.CGERENCIAL,
+    CGERENCIAL.DESCRICAO,
+    CIMPOSTOS.CODIMPOSTO,
+    CIMPOSTOS.DESCRICAO AS IMPOSTO,
+    MAPA1TOTAIS.PARTIC,
+    FORMAT(MAPA1TOTAIS.PARTIC, 'N', 'pt-BR') AS PARTICF,
+    MAPA1TOTAIS.TOTAIS,
+    FORMAT(MAPA1TOTAIS.TOTAIS, 'N', 'pt-BR') AS VALORFORMAT
+FROM CGERENCIAL
+LEFT JOIN MAPA1TOTAIS ON CGERENCIAL.CGERENCIAL = MAPA1TOTAIS.CGERENCIAL
+LEFT JOIN CIMPOSTOS ON MAPA1TOTAIS.CODIMPOSTO = CIMPOSTOS.CODIMPOSTO
+WHERE MAPA1TOTAIS.CODMAPA1 = {codigo}
+ORDER BY CGERENCIAL.CGERENCIAL,
+    CASE 
+        WHEN CGERENCIAL.CGERENCIAL = '2.2' THEN
+            CASE MAPA1TOTAIS.CODIMPOSTO
+                WHEN 9 THEN 1
+                WHEN 16 THEN 2
+                WHEN 14 THEN 3
+                ELSE 999
+            END
+        ELSE 0
+    END
+    ;
+";
 
                     var totais = connection.Query<Mapa1TotaisDTO>(query);
                     //############## BUSCA PARTICIPAÇÕES ###########################################
