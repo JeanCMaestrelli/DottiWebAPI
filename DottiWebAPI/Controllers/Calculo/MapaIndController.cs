@@ -6,8 +6,10 @@ using DottiWebAPI.Interfaces;
 using DottiWebAPI.Interfaces.Calculo;
 using DottiWebAPI.Service;
 using DottiWebAPI.Services;
+using FastReport;
 using FastReport.Export.Image;
 using FastReport.Export.PdfSimple;
+using FastReport.Table;
 using FastReport.Web;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -254,8 +256,8 @@ namespace DottiWebAPI.Controllers
                 
                 byte[] ByteReport;
                 var webreport = new WebReport();
-                var arquivoReport = Path.Combine(".\\Report", "MapaGeralReport.frx");
-                var arquivoPDF = $"MapaGeralReport_{DateTime.Now:HHmmssfff}.pdf";
+                var arquivoReport = Path.Combine(".\\Report", "MapaGeralIndReport.frx");
+                var arquivoPDF = $"MapaGeralIndReport{DateTime.Now:HHmmssfff}.pdf";
 
                 webreport.Report.Load(arquivoReport);
                 webreport.Report.SetParameterValue("ImagemMapa", filePath);
@@ -385,46 +387,51 @@ namespace DottiWebAPI.Controllers
                     LinhaRelatDist.TOTALMAPA = TotaisSeparadosCgerencial.Where(x => x.CGERENCIAL == "9").FirstOrDefault().VALORFORMAT;
                     LinhaRelatDist.DESCMAPA = "-    RESULTADO LÍQUIDO   -";
                 }
-
-                foreach (var cc in TotaisdistSociosCC)
+                else 
                 {
-                    var LinhaCC = new RelatorioDistCentrosCustoDTO();
-                    var socio = cc.Where(x => x.CODSOCIO == t.CODSOCIO && x.ORIGEM == t.ORIGEM);
-                    if (socio.Any())
+                    LinhaRelatDist.TOTALMAPA = "-";
+                }
+
+                    foreach (var cc in TotaisdistSociosCC)
                     {
-                        foreach (var c in socio)
+                        var LinhaCC = new RelatorioDistCentrosCustoDTO();
+                        var socio = cc.Where(x => x.CODSOCIO == t.CODSOCIO && x.ORIGEM == t.ORIGEM);
+                        if (socio.Any())
                         {
-                            LinhaCC.CODIGO += c.CODIGO;
-                            LinhaCC.CODSOCIO = LinhaRelatDist.CODSOCIO;
-                            LinhaCC.NUCLEO = c.NUCLEO;
-                            LinhaCC.VALORFORMAT = c.VALORFORMAT;
-                            LinhaCC.PORCENTF = c.PORCENTF;
-
-                            var nucleos = CCustoSeparadosNucleo.FirstOrDefault(g => g.Key == c.CODNUCLEO.ToString());
-
-                            if (LinhaRelatDist.ORIGEM == "MAPA1")
+                            foreach (var c in socio)
                             {
-                                LinhaCC.TOTALNUCLEO = nucleos.Where(x => x.CGERENCIAL == "7").FirstOrDefault().VALORFORMAT;
-                            }
-                            else if (LinhaRelatDist.ORIGEM == "MAPA2")
-                            {
-                                LinhaCC.TOTALNUCLEO = nucleos.Where(x => x.CGERENCIAL == "9").FirstOrDefault().VALORFORMAT;
-                            }
-                            else
-                            {
-                                LinhaCC.TOTALNUCLEO = "-";
-                            }
+                                LinhaCC.CODIGO += c.CODIGO;
+                                LinhaCC.CODSOCIO = LinhaRelatDist.CODSOCIO;
+                                LinhaCC.NUCLEO = c.NUCLEO;
+                                LinhaCC.VALORFORMAT = c.VALORFORMAT;
+                                LinhaCC.PORCENTF = c.PORCENTF;
 
+                                var nucleos = CCustoSeparadosNucleo.FirstOrDefault(g => g.Key == c.CODNUCLEO.ToString());
+
+                                if (LinhaRelatDist.ORIGEM == "MAPA1")
+                                {
+                                    LinhaCC.TOTALNUCLEO = nucleos.Where(x => x.CGERENCIAL == "7").FirstOrDefault().VALORFORMAT;
+                                }
+                                else if (LinhaRelatDist.ORIGEM == "MAPA2")
+                                {
+                                    LinhaCC.TOTALNUCLEO = nucleos.Where(x => x.CGERENCIAL == "9").FirstOrDefault().VALORFORMAT;
+                                }
+                                else
+                                {
+                                    LinhaCC.TOTALNUCLEO = "-";
+                                    LinhaCC.PORCENTF = "-";
+                                }
+
+                                LinhaRelatDist.CENTROSCUSTO.Add(LinhaCC);
+
+                                LinhaCC = new RelatorioDistCentrosCustoDTO();
+                            }
+                        }
+                        else
+                        {
                             LinhaRelatDist.CENTROSCUSTO.Add(LinhaCC);
-
-                            LinhaCC = new RelatorioDistCentrosCustoDTO();
                         }
                     }
-                    else
-                    {
-                        LinhaRelatDist.CENTROSCUSTO.Add(LinhaCC);
-                    }
-                }
 
                 RelatorioDist.Add(LinhaRelatDist);
 

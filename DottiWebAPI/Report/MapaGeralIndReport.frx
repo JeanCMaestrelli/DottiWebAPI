@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" ReportInfo.Created="05/03/2025 17:28:25" ReportInfo.Modified="09/03/2025 13:43:00" ReportInfo.CreatorVersion="2025.2.0.0">
+<Report ScriptLanguage="CSharp" ReportInfo.Created="05/03/2025 17:28:25" ReportInfo.Modified="09/04/2025 09:19:52" ReportInfo.CreatorVersion="2025.2.0.0">
   <Dictionary>
     <Relation Name="LstSocios_PARTICIPACAO" ParentDataSource="null" ChildDataSource="null" ParentColumns="CODSOCIO" ChildColumns="CODSOCIO" Enabled="true"/>
     <Relation Name="LstSocios_LstPartic2" ParentDataSource="null" ChildDataSource="null" ParentColumns="CODSOCIO" ChildColumns="CODSOCIO" Enabled="true"/>
@@ -26,7 +26,7 @@
       <TextObject Name="Text62" Left="-9450" Top="-9450" Width="94.5" Height="18.9" Text="ImagemMapa" Font="Arial, 10pt"/>
     </PageHeaderBand>
     <DataBand Name="Data7" Top="82.23" Width="1084.86" Height="633.15">
-      <PictureObject Name="ImagemMapa" Left="4" Top="9.45" Width="1077.3" Height="623.7" CanGrow="true" CanShrink="true" ImageLocation=".\\Report\\relatorio.png" ImageSourceExpression="[ImagemMapa]" SizeMode="StretchImage" ImageAlign="Top_Center"/>
+      <PictureObject Name="ImagemMapa" Left="4" Top="9.45" Width="1077.3" Height="623.7" CanGrow="true" CanShrink="true" ImageLocation=".\\Report\\relatorio.png" ImageSourceExpression="[ImagemMapa]" ImageAlign="Top_Center"/>
     </DataBand>
     <PageFooterBand Name="PageFooter4" Top="721.02" Width="1084.86" Height="37.8" Fill.Color="2, 70, 56">
       <TextObject Name="Text50" Left="945" Top="9.45" Width="132.3" Height="18.9" Text="Página [Page] de [TotalPages#]" HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold" TextFill.Color="White"/>

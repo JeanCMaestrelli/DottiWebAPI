@@ -66,7 +66,7 @@ namespace DottiWebAPI.Controllers
         [HttpGet]
         [Route("GetAllContasReceberExcel")]
         [Authorize]
-        public IActionResult GetAllContasPagarExcel(string datainicial, string datafinal)
+        public IActionResult GetAllContasReceberExcel(string datainicial, string datafinal)
         {
             if (string.IsNullOrWhiteSpace(datainicial) || string.IsNullOrWhiteSpace(datafinal))
             {

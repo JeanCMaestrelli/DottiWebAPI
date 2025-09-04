@@ -88,10 +88,10 @@ namespace DottiWebAPI.Repository.Login
                 try
                 {
                     string query = @"
-                        SELECT D.CODMAPA1 as CODMAPA,S.CODSOCIO, S.NOME, FORMAT(M.DTINICIAL, 'MM/yyyy') AS PERIODO
+                        SELECT D.CODMAPA2 as CODMAPA,S.CODSOCIO, S.NOME, FORMAT(M.DTINICIAL, 'MM/yyyy') AS PERIODO
                         FROM CSOCIOS S
-                        JOIN MAPA1DIST D ON S.CODSOCIO = D.CODSOCIO
-                        JOIN MAPA1 M ON D.CODMAPA1 = M.CODIGO
+                        JOIN MAPA2DIST D ON S.CODSOCIO = D.CODSOCIO
+                        JOIN MAPA1 M ON D.CODMAPA2 = M.CODIGO
                         WHERE S.ATIVO = 1 AND M.FECHADO = 1 AND M.ESCOLHIDO = 1 AND 
                         M.DTINICIAL >= @dataInicial AND M.DTFINAL < @dataFinal AND S.CODSOCIO in @Codigos 
                         ORDER BY S.CODSOCIO, M.DTINICIAL;

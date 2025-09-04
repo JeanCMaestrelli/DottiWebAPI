@@ -1,18 +1,19 @@
 ﻿
-using System.Data;
-using DottiWebAPI.DTOs;
-using DottiWebAPI.Interfaces.Login;
-using DottiWebAPI.Context;
+using AutoMapper;
 using Dapper;
-using System.Collections.Generic;
+using DocumentFormat.OpenXml.Spreadsheet;
+using DottiWebAPI.Context;
+using DottiWebAPI.DTOs;
 using DottiWebAPI.Interfaces.Cadastros;
+using DottiWebAPI.Interfaces.Login;
+using DottiWebAPI.Services;
 using Microsoft.Data.SqlClient;
 using MySql.Data.MySqlClient;
-using AutoMapper;
-using System.Text;
-using DottiWebAPI.Services;
-using System.Transactions;
 using MySqlX.XDevAPI.Common;
+using System.Collections.Generic;
+using System.Data;
+using System.Text;
+using System.Transactions;
 
 
 namespace DottiWebAPI.Repository.Login
@@ -143,6 +144,9 @@ namespace DottiWebAPI.Repository.Login
 
         public ResponseDto SincReceber(string datainicial, string datafinal)
         {
+            var dtini = datainicial;
+            var dtfina = datafinal;
+
             datainicial = Convert.ToDateTime(datainicial).ToString("yyyy-MM-dd");
             datafinal = Convert.ToDateTime(datafinal).AddDays(1).ToString("yyyy-MM-dd");
 
@@ -240,17 +244,25 @@ namespace DottiWebAPI.Repository.Login
                         };
                     }
 
+                    var ResCReceberSQL = GetAllContasReceber(dtini, dtfina);
+
+                    if (ResCReceberSQL.IsOk == false)
+                    {
+                        return new ResponseDto
+                        {
+                            IsOk = false,
+                            Error = ResCReceberSQL.Error,
+                        };
+                    }
+
+                    var CReceberSQL = ResCReceberSQL.Data.ToList();
+
                     using (var connectionSQL = _context.CreateConnection())
                     {
                         try
                         {
                             foreach (var item in CReceberMDB)
                             {
-                                query = $"SELECT * from HCRECEBER " +
-                                    $"WHERE DELETED = 0 AND TITULO = '{item.TITULO}' AND CENTROCUSTO = '{item.CENTROCUSTO}';";
-
-                                var CReceberSQL = connectionSQL.Query<CReceberDTO>(query);
-
                                 var exists = CReceberSQL.FirstOrDefault(x => x.TITULO == item.TITULO && x.CENTROCUSTO == item.CENTROCUSTO);
                                 if (exists != null)
                                 {
@@ -259,7 +271,23 @@ namespace DottiWebAPI.Repository.Login
                                         SET
                                             DELETED = 1 
                                         WHERE
-                                            ID = @ID;";
+                                            TITULO = @TITULO;";
+
+                                    var res = connectionSQL.Execute(query, exists);
+                                }
+                            }
+
+                            foreach (var item in CReceberSQL)
+                            {
+                                var exists = CReceberMDB.FirstOrDefault(x => x.TITULO == item.TITULO && x.CENTROCUSTO == item.CENTROCUSTO);
+                                if (exists == null)
+                                {
+                                    query = @"
+                                        UPDATE HCRECEBER
+                                        SET
+                                            DELETED = 1 
+                                        WHERE
+                                            TITULO = @TITULO;";
 
                                     var res = connectionSQL.Execute(query, exists);
                                 }
@@ -267,16 +295,18 @@ namespace DottiWebAPI.Repository.Login
 
                             foreach (var item in CReceberMDB)
                             {
+
                                 query = $"SELECT * from HCRECEBER " +
                                     $"WHERE DELETED = 0 AND TITULO = '{item.TITULO}' AND CENTROCUSTO = '{item.CENTROCUSTO}';";
 
-                                var CReceberSQL = connectionSQL.Query<CReceberDTO>(query);
+                                var CRecebSQL = connectionSQL.Query<CReceberDTO>(query);
 
-                                var exists = CReceberSQL.FirstOrDefault(x => x.TITULO == item.TITULO && x.CENTROCUSTO == item.CENTROCUSTO);
+                                var exists = CRecebSQL.FirstOrDefault(x => x.TITULO == item.TITULO && x.CENTROCUSTO == item.CENTROCUSTO);
                                 if (exists != null)
                                 {
                                     continue;
                                 }
+
 
                                 query = @"INSERT INTO HCRECEBER (DELETED,NF,TITULO,EMISSAONF,DTLANCAMENTO,CLIENTE,DTVENCIMENTO,DTBAIXA,
                                         DOCUMENTO,CONTA_DRE,COMPLEMENTO,VBRUTO,VALOR,CENTROCUSTO,PORCCENTROCUSTO,DESCRICAOCC,VALORCC,FPAGAMENTO,
