@@ -1,8 +1,11 @@
 ﻿
 using ClosedXML.Excel;
+using DocumentFormat.OpenXml.Drawing.Charts;
 using DocumentFormat.OpenXml.Presentation;
+using DocumentFormat.OpenXml.VariantTypes;
 using DottiWebAPI.DTOs;
 using DottiWebAPI.Interfaces;
+using DottiWebAPI.Interfaces.Cadastros;
 using DottiWebAPI.Interfaces.Calculo;
 using DottiWebAPI.Service;
 using DottiWebAPI.Services;
@@ -28,9 +31,54 @@ namespace DottiWebAPI.Controllers
     public class MapaIndController : ControllerBase
     {
         private readonly MapaIndInterface _CadMapaInd;
-        public MapaIndController(MapaIndInterface CadMapa1Interface)
+        private readonly EmailService _emailService;
+        private readonly SociosInterface _socios;
+        private readonly PdfService _pdfService;
+
+        public MapaIndController(MapaIndInterface CadMapa1Interface, EmailService emailService, SociosInterface socios, PdfService pdfService)
         {
             _CadMapaInd = CadMapa1Interface;
+            _emailService = emailService;
+            _socios = socios;
+            _pdfService = pdfService;
+        }
+
+        [HttpGet]
+        [Route("EnviarEmailRelatorio")]
+        [Authorize]
+        public ActionResult<Mapa1DTO> EnviarEmailRelatorio(int codmapa, int codsocio,string periodo)
+        {
+            var Socios = _socios.GetAllSocios();
+            var pdfService =  _pdfService.gerarArquivoPDFRelatorio(codmapa, codsocio);
+
+            if (Socios.IsOk && pdfService.IsOk)
+            {
+
+                var pdf = pdfService.Data.FirstOrDefault();
+              
+                string[] atach = { pdf };
+
+                var to = Socios.Data.Find(x => x.CODSOCIO == codsocio).EMAIL;
+
+                var body = $"Segue em anexo o relatório referente a {periodo}";
+
+                var envio = _emailService.SendEmail("", "contato@example.invalid", $"Relatório de Distribuição {Socios.Data.Find(x => x.CODSOCIO == codsocio).NOME} {periodo}", body, atach);
+
+                System.IO.File.Delete(pdf);
+
+                if (envio.IsOk)
+                {
+                    return Ok(new { message = "Email enviado com sucesso!" });
+                }
+                else
+                {
+                    return BadRequest(new { message = envio.Error });
+                }
+            }
+            else
+            {
+                return BadRequest(new { message = Socios.Error + "\n\n"+ pdfService.Error });
+            }
         }
 
         [HttpGet]
@@ -40,6 +88,8 @@ namespace DottiWebAPI.Controllers
         {
             //byte[] ByteReport;
             var Mapa1 = _CadMapaInd.GetMapaInd(codigo, codsocio);
+
+            var M = Mapa1.Data.FirstOrDefault().MAPA1;
 
             if (Mapa1.IsOk)
             {
@@ -136,6 +186,8 @@ namespace DottiWebAPI.Controllers
                     LinhaRelatDist.ORIGEM = t.ORIGEM.ToString();
                     LinhaRelatDist.PARTICF = string.IsNullOrEmpty(t.PORCENTF) || t.PORCENTF == "0,00" ? "" : t.PORCENTF;
                     LinhaRelatDist.VALORFORMAT = t.VALORFORMAT;
+                    LinhaRelatDist.VALOR = t.TOTAIS;
+                    LinhaRelatDist.ADIANTAMENTO = t.ADIANTAMENTO;
 
                     foreach (var cc in TotaisdistSociosCC)
                     {
@@ -168,7 +220,35 @@ namespace DottiWebAPI.Controllers
 
                 }
 
-               
+                var Adiant = new List<AdiantamentosDTO>();
+
+                if (RelatorioDist.FirstOrDefault().ADIANTAMENTO == 1)
+                {
+                    Adiant = Helper.DLookup<AdiantamentosDTO>($@"SELECT 
+                            CODADIANTAMENTO,
+                            CODSOCIO,
+                            MOTIVO,
+                            REPLACE(FORMAT(VALOR, 'N2', 'pt-BR'), 'R$', '') AS VALOR,
+                            VALOR as VALORD,
+                            CONVERT(varchar, DATA, 103) AS DATA,
+                            CODUSUARIOCAD,
+                            CONVERT(varchar, DTCRIACAO, 103) AS DTCRIACAO,
+                            CODUSUARIOALT,
+                            CONVERT(varchar, DTALTERACAO, 103) AS DTALTERACAO
+                        FROM CADIANTAMENTOS
+                        " +
+                        $"where CODSOCIO = '{RelatorioDist.FirstOrDefault().CODSOCIO}' AND " +
+                        $"(DATA >= '{M.DTINICIAL}' and DATA < '{Convert.ToDateTime(M.DTFINAL).AddDays(1).ToString("dd/MM/yyyy")}')");
+
+                    if (Adiant.Count() > 0)
+                    {
+                        foreach (var v in RelatorioDist.Where(x => x.ORIGEM == "TOTAL"))
+                        {
+                            v.VALOR = v.VALOR - Adiant.Sum(x => x.VALORD);
+                            v.VALORFORMAT = v.VALOR.ToString("N2", new CultureInfo("pt-BR"));
+                        }
+                    }
+                }
 
                 return Ok(new { mapa1 = Relatorio, distrib = RelatorioDist, nucleos = Nucleos, nucleosheader = NucleosHeader });
 
@@ -184,56 +264,198 @@ namespace DottiWebAPI.Controllers
         [Authorize]
         public ActionResult<Mapa1DTO> ExportarPdfDistInd(int codigo, int codsocio)
         {
-            var Mapa1 = _CadMapaInd.GetMapaInd(codigo, codsocio);
-
-            if (Mapa1.IsOk)
+            try
             {
-                var TotaisSeparadosCgerencial = Mapa1.Data.FirstOrDefault()?.TOTAIS.ToList();
-                var CCustoSeparadosNucleo = Mapa1.Data.FirstOrDefault()?.CENTROSCUSTO.GroupBy(x => x.CODNUCLEO).ToList();
+                var Mapa1 = _CadMapaInd.GetMapaInd(codigo, codsocio);
 
-                var TotaisdistSocios = Mapa1.Data.FirstOrDefault()?.DISTRIB.ToList();
-                var TotaisdistSociosCC = Mapa1.Data.FirstOrDefault()?.DISTRIBCC.GroupBy(x => x.CODNUCLEO).ToList();
+                if (Mapa1.IsOk)
+                {
+                    var TotaisSeparadosCgerencial = Mapa1.Data.FirstOrDefault()?.TOTAIS.ToList();
+                    var CCustoSeparadosNucleo = Mapa1.Data.FirstOrDefault()?.CENTROSCUSTO.GroupBy(x => x.CODNUCLEO).ToList();
 
-               
-                var Relatorio = RelatorioGeral1(TotaisSeparadosCgerencial, CCustoSeparadosNucleo);
-                var Relatorio1Dist = RelatorioDist1(TotaisdistSocios, TotaisdistSociosCC, TotaisSeparadosCgerencial, CCustoSeparadosNucleo);
-                var Relatorio2Dist = RelatorioDist2(TotaisdistSocios, TotaisdistSociosCC, TotaisSeparadosCgerencial, CCustoSeparadosNucleo);
-                
+                    var TotaisdistSocios = Mapa1.Data.FirstOrDefault()?.DISTRIB.ToList();
+                    var TotaisdistSociosCC = Mapa1.Data.FirstOrDefault()?.DISTRIBCC.GroupBy(x => x.CODNUCLEO).ToList();
 
-                var periodo = $"{Mapa1.Data.FirstOrDefault().MAPA1.DTINICIAL.Split("/")[1]}/{Mapa1.Data.FirstOrDefault().MAPA1.DTINICIAL.Split("/")[2]}";
+                    var M = Mapa1.Data.FirstOrDefault().MAPA1;
+
+                    var Relatorio = RelatorioGeral1(TotaisSeparadosCgerencial, CCustoSeparadosNucleo);
+                    var Relatorio1Dist = RelatorioDist1(TotaisdistSocios, TotaisdistSociosCC, TotaisSeparadosCgerencial, CCustoSeparadosNucleo);
+                    var Relatorio2Dist = RelatorioDist2(TotaisdistSocios, TotaisdistSociosCC, TotaisSeparadosCgerencial, CCustoSeparadosNucleo);
+
+                    var Adiant = new List<AdiantamentosDTO>();
+
+                    if (Relatorio2Dist.FirstOrDefault().ADIANTAMENTO == 1)
+                    {
+                        Adiant = Helper.DLookup<AdiantamentosDTO>($@"SELECT 
+                            CODADIANTAMENTO,
+                            CODSOCIO,
+                            MOTIVO,
+                            REPLACE(FORMAT(VALOR, 'N2', 'pt-BR'), 'R$', '') AS VALOR,
+                            VALOR as VALORD,
+                            CONVERT(varchar, DATA, 103) AS DATA,
+                            CODUSUARIOCAD,
+                            CONVERT(varchar, DTCRIACAO, 103) AS DTCRIACAO,
+                            CODUSUARIOALT,
+                            CONVERT(varchar, DTALTERACAO, 103) AS DTALTERACAO
+                        FROM CADIANTAMENTOS
+                        " +
+                            $"where CODSOCIO = '{Relatorio2Dist.FirstOrDefault().CODSOCIO}' AND " +
+                            $"(DATA >= '{M.DTINICIAL}' and DATA < '{Convert.ToDateTime(M.DTFINAL).AddDays(1).ToString("dd/MM/yyyy")}')");
+
+                        if (Adiant.Count() > 0)
+                        {
+                            foreach (var v in Relatorio2Dist.Where(x => x.ORIGEM == "TOTAL"))
+                            {
+                                v.VALOR = v.VALOR - Adiant.Sum(x => x.VALORD);
+
+                                foreach (var c in v.CENTROSCUSTO.Where(x => x.NUCLEO == "TOTAL"))
+                                {
+                                    c.VALORFORMAT = v.VALOR.ToString("N2", new CultureInfo("pt-BR")) + "*";
+                                }
+                            }
+                        }
+                    }
+
+                    var periodo = $"{Mapa1.Data.FirstOrDefault().MAPA1.DTINICIAL.Split("/")[1]}/{Mapa1.Data.FirstOrDefault().MAPA1.DTINICIAL.Split("/")[2]}";
 
 
-                byte[] ByteReport;
-                var webreport = new WebReport();
-                var arquivoReport = Path.Combine(".\\Report", "MapaIndReport.frx");
-                var arquivoPDF = $"MapaIndReport-{DateTime.Now.Hour}{DateTime.Now.Minute}{DateTime.Now.Second}{DateTime.Now.Millisecond}.pdf";
-                webreport.Report.Load(arquivoReport);
-                webreport.Report.Dictionary.RegisterBusinessObject(Relatorio, "LstRelatorio", 10, true);
-                webreport.Report.Dictionary.RegisterBusinessObject(Relatorio1Dist, "LstRelatorioDist", 10, true);
-                webreport.Report.Dictionary.RegisterBusinessObject(Relatorio2Dist, "LstRelatorio2Dist", 10, true);
-                webreport.Report.Dictionary.RegisterBusinessObject(Relatorio1Dist.FirstOrDefault().CENTROSCUSTO, "LstCentrosCusto", 10, true);
-                //webreport.Report.Dictionary.RegisterBusinessObject(Nucleos, "LstNucleos", 10, true);
-                webreport.Report.SetParameterValue("Socio", Relatorio1Dist.FirstOrDefault().SOCIO);
-                webreport.Report.SetParameterValue("Periodo", periodo);
-                //webreport.Report.Dictionary.RegisterBusinessObject(htmlcalc, "HtmlCalc", 10, true);
-                //webreport.Report.SetParameterValue("HtmlCalc", htmlcalc); 
-                webreport.Report.Save(arquivoReport);
-                webreport.Report.Prepare();
+                    byte[] ByteReport;
+                    var webreport = new WebReport();
+                    var arquivoReport = Path.Combine(".\\Report", "MapaIndReport.frx");
+                    var arquivoPDF = $"RELATORIO_{Relatorio1Dist.FirstOrDefault().SOCIO}_{DateTime.Now.ToString("dd_MM_yyyy")}.pdf";
+                    webreport.Report.Load(arquivoReport);
+                    webreport.Report.Dictionary.RegisterBusinessObject(Relatorio, "LstRelatorio", 10, true);
+                    webreport.Report.Dictionary.RegisterBusinessObject(Relatorio1Dist, "LstRelatorioDist", 10, true);
+                    webreport.Report.Dictionary.RegisterBusinessObject(Relatorio2Dist, "LstRelatorio2Dist", 10, true);
+                    webreport.Report.Dictionary.RegisterBusinessObject(Relatorio1Dist.FirstOrDefault().CENTROSCUSTO, "LstCentrosCusto", 10, true);
+                    webreport.Report.Dictionary.RegisterBusinessObject(Adiant, "LstAdiantamentos", 10, true);
+                    webreport.Report.SetParameterValue("Socio", Relatorio1Dist.FirstOrDefault().SOCIO);
+                    webreport.Report.SetParameterValue("Periodo", periodo);
+                    webreport.Report.Save(arquivoReport);
+                    webreport.Report.Prepare();
 
-                using MemoryStream stream = new MemoryStream();
-                webreport.Report.Export(new PDFSimpleExport(), stream);
-                stream.Flush();
-                ByteReport = stream.ToArray();
+                    using MemoryStream stream = new MemoryStream();
+                    webreport.Report.Export(new PDFSimpleExport(), stream);
+                    stream.Flush();
+                    ByteReport = stream.ToArray();
+                    webreport.Report.Clear();
+                    webreport.Report.Dispose();
 
-                return File(ByteReport, "application/pdf", arquivoPDF, true);
 
-                //return Ok(new { mapa1 = Relatorio, distrib = RelatorioDist, nucleos = Nucleos, nucleosheader = NucleosHeader });
+                    return File(ByteReport, "application/pdf", arquivoPDF, true);
 
+                    //return Ok(new { mapa1 = Relatorio, distrib = RelatorioDist, nucleos = Nucleos, nucleosheader = NucleosHeader });
+
+                }
+                else
+                {
+                    return BadRequest(new { message = Mapa1.Error });
+                }
             }
-            else
+            catch(Exception ex)
             {
-                return BadRequest(new { message = Mapa1.Error });
+                return BadRequest(new { message = ex.Message });
             }
+            finally
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
+
+        }
+
+        [HttpPost]
+        [Route("ExportarPdfAgrupado")]
+        [Authorize]
+        public ActionResult<Mapa1DTO> ExportarPdfAgrupado([FromBody] List<PeriodoDTO> socios)
+        {
+
+            var TotalSocios = new List<RelatorioDistMapa1>();
+
+            foreach (var s in socios)
+            {
+                var Mapa1 = _CadMapaInd.GetMapaInd(s.CODMAPA, s.CODSOCIO);
+
+                if (Mapa1.IsOk)
+                {
+                    var TotaisSeparadosCgerencial = Mapa1.Data.FirstOrDefault()?.TOTAIS.ToList();
+                    var CCustoSeparadosNucleo = Mapa1.Data.FirstOrDefault()?.CENTROSCUSTO.GroupBy(x => x.CODNUCLEO).ToList();
+
+                    var TotaisdistSocios = Mapa1.Data.FirstOrDefault()?.DISTRIB.ToList();
+                    var TotaisdistSociosCC = Mapa1.Data.FirstOrDefault()?.DISTRIBCC.GroupBy(x => x.CODNUCLEO).ToList();
+
+                    var M = Mapa1.Data.FirstOrDefault().MAPA1;
+
+                    var Relatorio2Dist = RelatorioDist2(TotaisdistSocios, TotaisdistSociosCC, TotaisSeparadosCgerencial, CCustoSeparadosNucleo);
+
+                    var Adiant = new List<AdiantamentosDTO>();
+
+                    if (Relatorio2Dist.FirstOrDefault().ADIANTAMENTO == 1)
+                    {
+                        Adiant = Helper.DLookup<AdiantamentosDTO>($@"SELECT 
+                            CODADIANTAMENTO,
+                            CODSOCIO,
+                            MOTIVO,
+                            REPLACE(FORMAT(VALOR, 'N2', 'pt-BR'), 'R$', '') AS VALOR,
+                            VALOR as VALORD,
+                            CONVERT(varchar, DATA, 103) AS DATA,
+                            CODUSUARIOCAD,
+                            CONVERT(varchar, DTCRIACAO, 103) AS DTCRIACAO,
+                            CODUSUARIOALT,
+                            CONVERT(varchar, DTALTERACAO, 103) AS DTALTERACAO
+                        FROM CADIANTAMENTOS
+                        " +
+                            $"where CODSOCIO = '{Relatorio2Dist.FirstOrDefault().CODSOCIO}' AND " +
+                            $"(DATA >= '{M.DTINICIAL}' and DATA < '{Convert.ToDateTime(M.DTFINAL).AddDays(1).ToString("dd/MM/yyyy")}')");
+
+                        if (Adiant.Count() > 0)
+                        {
+                            foreach (var v in Relatorio2Dist.Where(x => x.ORIGEM == "TOTAL"))
+                            {
+                                v.VALOR = v.VALOR - Adiant.Sum(x => x.VALORD);
+
+                                foreach (var c in v.CENTROSCUSTO.Where(x => x.NUCLEO == "TOTAL"))
+                                {
+                                    c.VALORFORMAT = v.VALOR.ToString("N2", new CultureInfo("pt-BR")) + "*";
+                                }
+                            }
+                        }
+                    }
+
+                    var Report = Relatorio2Dist.Where(x => x.ORIGEM == "TOTAL").FirstOrDefault();
+
+                    Report.DESCMAPA = s.PERIODO;
+
+                    TotalSocios.Add(Report);
+
+                }
+                else
+                {
+                    return BadRequest(new { message = Mapa1.Error });
+                }
+            }
+
+            var periodo = $"{socios.FirstOrDefault().PERIODO} à " +
+                        $"{socios.LastOrDefault().PERIODO}";
+
+            byte[] ByteReport;
+            var webreport = new WebReport();
+            var arquivoReport = Path.Combine(".\\Report", "MapaIndAgrupadoReport.frx");
+
+            webreport.Report.Load(arquivoReport);
+            webreport.Report.Dictionary.RegisterBusinessObject(TotalSocios, "LstTotalSocios", 10, true);
+            webreport.Report.SetParameterValue("Socio", TotalSocios.FirstOrDefault().SOCIO);
+            webreport.Report.SetParameterValue("Periodo", periodo);
+            webreport.Report.Save(arquivoReport);
+            webreport.Report.Prepare();
+
+            using MemoryStream stream = new MemoryStream();
+            webreport.Report.Export(new PDFSimpleExport(), stream);
+            stream.Flush();
+            ByteReport = stream.ToArray();
+            webreport.Report.Dispose();
+
+            return File(ByteReport, "application/pdf");
         }
 
         [HttpPost]
@@ -469,6 +691,8 @@ namespace DottiWebAPI.Controllers
                 LinhaRelatDist.ORIGEM = t.ORIGEM.ToString();
                 LinhaRelatDist.PARTICF = string.IsNullOrEmpty(t.PORCENTF) || t.PORCENTF == "0,00" ? "" : t.PORCENTF;
                 LinhaRelatDist.VALORFORMAT = t.VALORFORMAT;
+                LinhaRelatDist.VALOR = t.TOTAIS;
+                LinhaRelatDist.ADIANTAMENTO = t.ADIANTAMENTO;
 
                 if (LinhaRelatDist.ORIGEM == "MAPA1")
                 {
@@ -554,8 +778,8 @@ namespace DottiWebAPI.Controllers
                 
                 LinhaCC.CODSOCIO = item.CODSOCIO;
                 LinhaCC.NUCLEO = "TOTAL";
-                LinhaCC.VALORFORMAT = item.VALORFORMAT;
-                LinhaCC.TOTALNUCLEO = item.TOTALMAPA == null ? "-": item.TOTALMAPA;
+                LinhaCC.VALORFORMAT = item.VALORFORMAT + "*";
+                LinhaCC.TOTALNUCLEO = item.TOTALMAPA == null ? "-": item.TOTALMAPA + "*";
                 LinhaCC.PORCENTF = "-";
 
                 item.CENTROSCUSTO.Add(LinhaCC);
@@ -566,56 +790,6 @@ namespace DottiWebAPI.Controllers
             return RelatorioDist;
 
         }
-
-        //private List<RelatorioDistMapa1> RelatorioDist2(List<RelatorioDistMapa1> RelatorioDist, List<Mapa1CentroCustoDTO> CENTROSCUSTO)
-        //{
-        //    var LinhaRelatDist = new RelatorioDistMapa1();
-        //    var Nucleos = CENTROSCUSTO.GroupBy(x => x.CODNUCLEO)
-        //           .Select(g => new
-        //           {
-        //               CODNUCLEO = g.Key,
-        //               NUCLEO = g.FirstOrDefault()?.NUCLEO ?? "SEM DESCRIÇÃO",
-        //           }).ToList();
-
-        //    DataTable dtPivot = new DataTable();
-        //    dtPivot.Columns.Add("ORIGEM");
-        //    dtPivot.Columns.Add("ADMINISTRATIVO");
-        //    dtPivot.Columns.Add("ADMINISTRATIVO ESPECIAL");
-        //    dtPivot.Columns.Add("CÍVEL");
-        //    dtPivot.Columns.Add("CÍVEL ESPECIAL");
-        //    dtPivot.Columns.Add("CRIME");
-        //    dtPivot.Columns.Add("CRIME ESPECIAL");
-        //    dtPivot.Columns.Add("FAMÍLIA");
-        //    dtPivot.Columns.Add("FAMÍLIA ESPECIAL");
-        //    dtPivot.Columns.Add("TOTAL");
-
-        //    //TOTALMAPA
-        //    //foreach (var origem in RelatorioDist)
-        //    //{
-        //    //    var linha = dtPivot.NewRow();
-        //    //    linha["ORIGEM"] = origem.ORIGEM;
-        //    //    foreach (DataColumn col in dtPivot.Columns.Cast<DataColumn>().Skip(1))
-        //    //        linha[col.ColumnName] = 0;
-
-        //    //    foreach(var nucleos in Nucleos)
-        //    //    {
-        //    //        var reg = origem.CENTROSCUSTO.Where(x => x.NUCLEO == nucleos.NUCLEO).FirstOrDefault();
-        //    //        if (dtPivot.Columns.Contains(reg.NUCLEO))
-        //    //            linha[reg.NUCLEO] = reg.TOTALNUCLEO;
-        //    //    }
-
-        //    //    linha["TOTAL"] = origem.TOTALMAPA;
-        //    //    dtPivot.Rows.Add(linha);
-
-
-        //    //}
-
-
-
-
-        //    return RelatorioDist;
-
-        //}
 
         [HttpGet]
         [Route("BuscarPeriodoMapas")]

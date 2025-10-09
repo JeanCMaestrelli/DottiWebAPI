@@ -57,6 +57,7 @@
         public int CODMAPA1 { get; set; }
         public int CODSOCIO { get; set; }
         public string? NOME { get; set; }
+        public int ADIANTAMENTO { get; set; }
         public int CODGRUPO { get; set; }
         public string? GRUPO { get; set; }
         public decimal PORCENTAGEM { get; set; }
@@ -109,7 +110,7 @@
 
     }
 
-    class RelatorioMapa1
+    public class RelatorioMapa1
     {
         public string? CODIGO { get; set; } = "";
         public string? CGERENCIAL { get; set; }
@@ -132,17 +133,19 @@
         public string? VALORFORMAT { get; set; } = "";
     }
 
-    class RelatorioDistMapa1
+    public class RelatorioDistMapa1
     {
         public string? CODIGO { get; set; } = "";
         public string? GRUPO { get; set; }
         public string? CODSOCIO { get; set; }
         public string? SOCIO { get; set; }
         public string? PARTICF { get; set; }
+        public decimal VALOR { get; set; }
         public string? VALORFORMAT { get; set; }
         public string? ORIGEM { get; set; }
         public string? TOTALMAPA { get; set; }
         public string? DESCMAPA { get; set; }
+        public int ADIANTAMENTO { get; set; }
         public List<RelatorioDistCentrosCustoDTO>? CENTROSCUSTO { get; set; } = new List<RelatorioDistCentrosCustoDTO>();
 
     }
@@ -158,7 +161,7 @@
         public string? VALORFORMAT { get; set; } = "";
     }
 
-    class RelMapaIndDTO
+    public class RelMapaIndDTO
     {
         public string? CODIGO { get; set; } = "";
         public string? GRUPO { get; set; }

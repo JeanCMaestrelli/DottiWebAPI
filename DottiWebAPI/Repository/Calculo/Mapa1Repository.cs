@@ -1663,13 +1663,22 @@ namespace DottiWebAPI.Repository.Login
                     query = $"delete MAPA1CCUSTO where CODMAPA1 = {codigo}";
                     result = connection.Execute(query);
 
-                    query = $"delete MAPA1TOTAIS where CODMAPA1 = {codigo}";
-                    result = connection.Execute(query);
-
                     query = $"delete MAPA1DIST where CODMAPA1 = {codigo}";
                     result = connection.Execute(query);
 
                     query = $"delete MAPA1DISTCCUSTO where CODMAPA1 = {codigo}";
+                    result = connection.Execute(query);
+
+                    query = $"delete MAPA1TOTAIS where CODMAPA1 = {codigo}";
+                    result = connection.Execute(query);
+
+                    query = $"delete MAPA2DIST where CODMAPA1 = {codigo}";
+                    result = connection.Execute(query);
+
+                    query = $"delete MAPA2DISTCCUSTO where CODMAPA1 = {codigo}";
+                    result = connection.Execute(query);
+
+                    query = $"delete RMAPACPAGAR where IDMAPA = {codigo}";
                     result = connection.Execute(query);
 
                     connection.Close();

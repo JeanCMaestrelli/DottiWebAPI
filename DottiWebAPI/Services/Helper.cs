@@ -31,7 +31,6 @@ namespace DottiWebAPI.Services
 
             return textoLimpo.Trim().Replace(" ", "");
         }
-
         public static List<T> DLookup<T>(string tableName, string whereCondition)
         {
             var builder = new ConfigurationBuilder()
@@ -68,7 +67,6 @@ namespace DottiWebAPI.Services
                 return result.ToList();
             }
         }
-
         public static string GerarCSV<T>(List<T> lista)
         {
             var sb = new StringBuilder();
@@ -85,7 +83,6 @@ namespace DottiWebAPI.Services
 
             return sb.ToString();
         }
-
         public static List<string> GetHeaderTable(string tableName)
         {
             var builder = new ConfigurationBuilder()

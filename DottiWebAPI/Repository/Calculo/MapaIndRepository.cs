@@ -162,46 +162,46 @@ namespace DottiWebAPI.Repository.Login
 
                     //############## BUSCA PARTICIPAÇÕES ###########################################
                     query = @$"SELECT
-    ROW_NUMBER() OVER (
-        ORDER BY 
-            CASE 
-                WHEN CGERENCIAL.CGERENCIAL = '2.2' THEN
-                    CASE MAPA1TOTAIS.CODIMPOSTO
-                        WHEN 9 THEN 1
-                        WHEN 16 THEN 2
-                        WHEN 14 THEN 3
-                        ELSE 999
-                    END
-                ELSE 0
-            END,
-            CGERENCIAL.CGERENCIAL
-    ) AS CODIGO,
-    MAPA1TOTAIS.CODMAPA1,
-    CGERENCIAL.CGERENCIAL,
-    CGERENCIAL.DESCRICAO,
-    CIMPOSTOS.CODIMPOSTO,
-    CIMPOSTOS.DESCRICAO AS IMPOSTO,
-    MAPA1TOTAIS.PARTIC,
-    FORMAT(MAPA1TOTAIS.PARTIC, 'N', 'pt-BR') AS PARTICF,
-    MAPA1TOTAIS.TOTAIS,
-    FORMAT(MAPA1TOTAIS.TOTAIS, 'N', 'pt-BR') AS VALORFORMAT
-FROM CGERENCIAL
-LEFT JOIN MAPA1TOTAIS ON CGERENCIAL.CGERENCIAL = MAPA1TOTAIS.CGERENCIAL
-LEFT JOIN CIMPOSTOS ON MAPA1TOTAIS.CODIMPOSTO = CIMPOSTOS.CODIMPOSTO
-WHERE MAPA1TOTAIS.CODMAPA1 = {codigo}
-ORDER BY CGERENCIAL.CGERENCIAL,
-    CASE 
-        WHEN CGERENCIAL.CGERENCIAL = '2.2' THEN
-            CASE MAPA1TOTAIS.CODIMPOSTO
-                WHEN 9 THEN 1
-                WHEN 16 THEN 2
-                WHEN 14 THEN 3
-                ELSE 999
-            END
-        ELSE 0
-    END
-    ;
-";
+                            ROW_NUMBER() OVER (
+                                ORDER BY 
+                                    CASE 
+                                        WHEN CGERENCIAL.CGERENCIAL = '2.2' THEN
+                                            CASE MAPA1TOTAIS.CODIMPOSTO
+                                                WHEN 9 THEN 1
+                                                WHEN 16 THEN 2
+                                                WHEN 14 THEN 3
+                                                ELSE 999
+                                            END
+                                        ELSE 0
+                                    END,
+                                    CGERENCIAL.CGERENCIAL
+                            ) AS CODIGO,
+                            MAPA1TOTAIS.CODMAPA1,
+                            CGERENCIAL.CGERENCIAL,
+                            CGERENCIAL.DESCRICAO,
+                            CIMPOSTOS.CODIMPOSTO,
+                            CIMPOSTOS.DESCRICAO AS IMPOSTO,
+                            MAPA1TOTAIS.PARTIC,
+                            FORMAT(MAPA1TOTAIS.PARTIC, 'N', 'pt-BR') AS PARTICF,
+                            MAPA1TOTAIS.TOTAIS,
+                            FORMAT(MAPA1TOTAIS.TOTAIS, 'N', 'pt-BR') AS VALORFORMAT
+                        FROM CGERENCIAL
+                        LEFT JOIN MAPA1TOTAIS ON CGERENCIAL.CGERENCIAL = MAPA1TOTAIS.CGERENCIAL
+                        LEFT JOIN CIMPOSTOS ON MAPA1TOTAIS.CODIMPOSTO = CIMPOSTOS.CODIMPOSTO
+                        WHERE MAPA1TOTAIS.CODMAPA1 = {codigo}
+                        ORDER BY CGERENCIAL.CGERENCIAL,
+                            CASE 
+                                WHEN CGERENCIAL.CGERENCIAL = '2.2' THEN
+                                    CASE MAPA1TOTAIS.CODIMPOSTO
+                                        WHEN 9 THEN 1
+                                        WHEN 16 THEN 2
+                                        WHEN 14 THEN 3
+                                        ELSE 999
+                                    END
+                                ELSE 0
+                            END
+                            ;
+                        ";
 
                     var totais = connection.Query<Mapa1TotaisDTO>(query);
                     //############## BUSCA PARTICIPAÇÕES ###########################################
@@ -232,6 +232,7 @@ ORDER BY CGERENCIAL.CGERENCIAL,
                             CODMAPA,
                             CODSOCIO,
                             NOME,
+                            ADIANTAMENTO,
                             CODGRUPO,
                             GRUPO,
                             PORCENTAGEM,
@@ -246,6 +247,7 @@ ORDER BY CGERENCIAL.CGERENCIAL,
                                 MAPA1DIST.CODMAPA1 AS CODMAPA,
                                 MAPA1DIST.CODSOCIO,
                                 CSOCIOS.NOME,
+                                CSOCIOS.ADIANTAMENTO,
                                 MAPA1DIST.CODGRUPO,
                                 CGRUPOS.DESCRICAO AS GRUPO,
                                 MAPA1DIST.PORCENTAGEM,
@@ -264,6 +266,7 @@ ORDER BY CGERENCIAL.CGERENCIAL,
                                 MAPA2DIST.CODMAPA2 AS CODMAPA,
                                 MAPA2DIST.CODSOCIO,
                                 CSOCIOS.NOME,
+                                CSOCIOS.ADIANTAMENTO,
                                 MAPA2DIST.CODGRUPO,
                                 CGRUPOS.DESCRICAO AS GRUPO,
                                 MAPA2DIST.PORCENTAGEM,
@@ -282,6 +285,7 @@ ORDER BY CGERENCIAL.CGERENCIAL,
                                 NULL AS CODMAPA,
                                 CODSOCIO,
                                 NOME,
+                                ADIANTAMENTO,
                                 CODGRUPO,
                                 GRUPO,
                                 SUM(PORCENTAGEM) AS PORCENTAGEM,
@@ -291,6 +295,7 @@ ORDER BY CGERENCIAL.CGERENCIAL,
                                 SELECT 
                                     MAPA1DIST.CODSOCIO,
                                     CSOCIOS.NOME,
+                                    CSOCIOS.ADIANTAMENTO,
                                     MAPA1DIST.CODGRUPO,
                                     CGRUPOS.DESCRICAO AS GRUPO,
                                     MAPA1DIST.PORCENTAGEM,
@@ -305,6 +310,7 @@ ORDER BY CGERENCIAL.CGERENCIAL,
                                 SELECT 
                                     MAPA2DIST.CODSOCIO,
                                     CSOCIOS.NOME,
+                                    CSOCIOS.ADIANTAMENTO,
                                     MAPA2DIST.CODGRUPO,
                                     CGRUPOS.DESCRICAO AS GRUPO,
                                     MAPA2DIST.PORCENTAGEM,
@@ -314,7 +320,7 @@ ORDER BY CGERENCIAL.CGERENCIAL,
                                 INNER JOIN CGRUPOS ON MAPA2DIST.CODGRUPO = CGRUPOS.CODGRUPO
                                 WHERE MAPA2DIST.CODMAPA2 = {codigo} AND MAPA2DIST.CODSOCIO = {codsocio}
                             ) AS COMBINADO
-                            GROUP BY CODSOCIO, NOME, CODGRUPO, GRUPO
+                            GROUP BY CODSOCIO, NOME, ADIANTAMENTO,CODGRUPO, GRUPO
                         ) AS FINAL
                         ORDER BY CODGRUPO, ORIGEM;";
 

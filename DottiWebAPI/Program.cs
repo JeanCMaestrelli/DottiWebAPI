@@ -1,19 +1,21 @@
 
+using DottiWebAPI.Context;
+using DottiWebAPI.DTOs;
+using DottiWebAPI.Interfaces.Cadastros;
+using DottiWebAPI.Interfaces.Calculo;
+using DottiWebAPI.Interfaces.Login;
+using DottiWebAPI.Interfaces.Lookups;
+using DottiWebAPI.Repository.Cadastros;
+using DottiWebAPI.Repository.Login;
+using DottiWebAPI.Repository.Lookups;
+using DottiWebAPI.Service;
+using DottiWebAPI.Services;
+using GestãoAluguel.AutoMapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
-using System.Text;
-using DottiWebAPI.Context;
-using DottiWebAPI.Interfaces.Login;
-using DottiWebAPI.Repository.Login;
-using DottiWebAPI.Service;
-using DottiWebAPI.Interfaces.Cadastros;
-using DottiWebAPI.Interfaces.Lookups;
-using DottiWebAPI.Repository.Cadastros;
-using DottiWebAPI.Repository.Lookups;
 using System.Reflection;
-using GestãoAluguel.AutoMapper;
-using DottiWebAPI.Interfaces.Calculo;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -45,6 +47,8 @@ builder.Services.AddAuthentication(configureOptions: x =>
 builder.Services.AddSingleton<ConfigToken>();
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddSingleton<DapperContext>();
+builder.Services.AddScoped<PdfService>();
+
 
 builder.Services.AddScoped<LookupsInterface, LookupsRepository>();
 builder.Services.AddScoped<LoginInterface, LoginRepositoty>();
@@ -69,6 +73,7 @@ builder.Services.AddScoped<Mapa1Interface, Mapa1Repository>();
 builder.Services.AddScoped<OutrasReceitasInterface, OutrasReceitasRepository>();
 builder.Services.AddScoped<FundosReservaInterface, FundosReservaRepository>();
 builder.Services.AddScoped<MapaIndInterface, MapaIndRepository>();
+builder.Services.AddTransient<EmailService>();
 
 builder.Services.AddAutoMapper(typeof(AutoMapperProfile));
 builder.Services.AddControllers();
@@ -123,6 +128,11 @@ builder.Services.AddCors(options =>
     });
 });
 
+// Adicionar o appsettings.json ao Configuration
+builder.Configuration.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
+
+// Registrar a configuração
+builder.Services.Configure<ParamsEmail>(builder.Configuration.GetSection("ParamsEmail"));
 
 var app = builder.Build();
 app.UseCors(Allow);

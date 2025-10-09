@@ -1,11 +1,11 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" ReportInfo.Created="05/03/2025 17:28:25" ReportInfo.Modified="09/04/2025 09:19:52" ReportInfo.CreatorVersion="2025.2.0.0">
+<Report ScriptLanguage="CSharp" ReportInfo.Created="05/03/2025 17:28:25" ReportInfo.Modified="10/07/2025 02:24:38" ReportInfo.CreatorVersion="2025.2.0.0">
   <Dictionary>
     <Relation Name="LstSocios_PARTICIPACAO" ParentDataSource="null" ChildDataSource="null" ParentColumns="CODSOCIO" ChildColumns="CODSOCIO" Enabled="true"/>
     <Relation Name="LstSocios_LstPartic2" ParentDataSource="null" ChildDataSource="null" ParentColumns="CODSOCIO" ChildColumns="CODSOCIO" Enabled="true"/>
     <Parameter Name="ImagemMapa" DataType="System.String" AsString=".\Report\relatorio.png"/>
-    <Parameter Name="Socio" DataType="System.String" AsString="CLAUDIA PENOVICH"/>
-    <Parameter Name="Periodo" DataType="System.String" AsString="03/2025"/>
+    <Parameter Name="Socio" DataType="System.String" AsString="ROGÉRIA DOTTI"/>
+    <Parameter Name="Periodo" DataType="System.String" AsString="09/2025"/>
   </Dictionary>
   <ReportPage Name="Page4" Landscape="true" PaperWidth="297" PaperHeight="210" RawPaperSize="9" LeftMargin="5" TopMargin="5" RightMargin="5" BottomMargin="5" Watermark.Font="Arial, 60pt">
     <PageHeaderBand Name="PageHeader4" Width="1084.86" Height="76.6" Fill.Color="2, 70, 56">

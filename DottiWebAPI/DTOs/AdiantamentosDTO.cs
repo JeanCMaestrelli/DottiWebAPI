@@ -7,6 +7,7 @@ namespace DottiWebAPI.DTOs
         public string? CODSOCIO { get; set; }
         public string? MOTIVO { get; set; }
         public string? VALOR { get; set; }
+        public decimal VALORD { get; set; }
         public string? DATA { get; set; }
         public string? CODUSUARIOCAD { get; set; }
         public string? DTCRIACAO { get; set; }
