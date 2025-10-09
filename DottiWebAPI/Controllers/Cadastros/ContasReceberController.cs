@@ -169,23 +169,6 @@ namespace DottiWebAPI.Controllers
             }
         }
 
-        //[HttpGet]
-        //[Route("GetAllContasReceber")]
-        //[Authorize]
-        //public ActionResult<ResponseDto> GetAllContasReceber()
-        //{
-        //    var retorno = _ContasReceber.GetAllContasReceber();
-
-        //    if (retorno.IsOk)
-        //    {
-        //        return Ok(new { contasreceber = retorno.Data });
-        //    }
-        //    else
-        //    {
-        //        return BadRequest(new { message = retorno.Error });
-        //    }
-        //}
-
         [HttpGet]
         [Route("GetAllContasReceber")]
         [Authorize]

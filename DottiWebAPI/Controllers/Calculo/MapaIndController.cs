@@ -231,7 +231,7 @@ namespace DottiWebAPI.Controllers
 
                 var body = $"Segue em anexo o relatório referente a {periodo}";
 
-                var envio = _emailService.SendEmail("", "contato@example.invalid", $"Relatório de Distribuição {Socios.Data.Find(x => x.CODSOCIO == codsocio).NOME} {periodo}", body, atach);
+                var envio = _emailService.SendEmail("", to, $"Relatório de Distribuição {Socios.Data.Find(x => x.CODSOCIO == codsocio).NOME} {periodo}", body, atach);
 
                 System.IO.File.Delete(pdf);
 

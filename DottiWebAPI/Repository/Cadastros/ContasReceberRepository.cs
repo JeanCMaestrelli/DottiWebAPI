@@ -155,104 +155,104 @@ namespace DottiWebAPI.Repository.Login
                 try
                 {
                     var query = $@"SELECT 
-    NF,
-    Titulo,
-    EmissaoNF,
-    Cliente,
-    DataVencimento,
-    DataBaixa,
-    Documento,
-    ContaDre,
-    Complemento,
-    ValorBruto,
-    Valor,
-    CentroDeCusto,
-    PercentCentroDeCusto,
-    DescricaoCC,
-    ValorCC,
-    FormaPagamento,
-    Cancelado,
-    MotivoCancelamento,
-    MIN(Origem) AS Origem
-FROM (
-    -- Aqui entra seu UNION ALL original
-    SELECT
-        NF,
-        `Título` AS Titulo,
-        DATE_FORMAT(`Emissão NF`, '%d/%m/%Y') AS EmissaoNF,
-        Cliente,
-        DATE_FORMAT(`Data Vencimento`, '%d/%m/%Y') AS DataVencimento,
-        DATE_FORMAT(`Data Baixa`, '%d/%m/%Y') AS DataBaixa,
-        Documento,
-        `Conta DRE` AS ContaDre,
-        Complemento,
-        `Valor Bruto` AS ValorBruto,
-        Valor,
-        `Centro de Custo` AS CentroDeCusto,
-        `% Centro de Custo` AS PercentCentroDeCusto,
-        `Descrição CC` AS DescricaoCC,
-        `Valor CC` AS ValorCC,
-        `Forma Pagamento` AS FormaPagamento,
-        Cancelado,
-        `Motivo Cancelamento` AS MotivoCancelamento,
-        'Total1' AS Origem
-    FROM vw_contas_a_receber_cpr
-    WHERE `Emissão NF` >= '{datainicial}' AND `Emissão NF` < '{datafinal}'
+                                NF,
+                                Titulo,
+                                EmissaoNF,
+                                Cliente,
+                                DataVencimento,
+                                DataBaixa,
+                                Documento,
+                                ContaDre,
+                                Complemento,
+                                ValorBruto,
+                                Valor,
+                                CentroDeCusto,
+                                PercentCentroDeCusto,
+                                DescricaoCC,
+                                ValorCC,
+                                FormaPagamento,
+                                Cancelado,
+                                MotivoCancelamento,
+                                MIN(Origem) AS Origem
+                            FROM (
+                                -- Aqui entra seu UNION ALL original
+                                SELECT
+                                    NF,
+                                    `Título` AS Titulo,
+                                    DATE_FORMAT(`Emissão NF`, '%d/%m/%Y') AS EmissaoNF,
+                                    Cliente,
+                                    DATE_FORMAT(`Data Vencimento`, '%d/%m/%Y') AS DataVencimento,
+                                    DATE_FORMAT(`Data Baixa`, '%d/%m/%Y') AS DataBaixa,
+                                    Documento,
+                                    `Conta DRE` AS ContaDre,
+                                    Complemento,
+                                    `Valor Bruto` AS ValorBruto,
+                                    Valor,
+                                    `Centro de Custo` AS CentroDeCusto,
+                                    `% Centro de Custo` AS PercentCentroDeCusto,
+                                    `Descrição CC` AS DescricaoCC,
+                                    `Valor CC` AS ValorCC,
+                                    `Forma Pagamento` AS FormaPagamento,
+                                    Cancelado,
+                                    `Motivo Cancelamento` AS MotivoCancelamento,
+                                    'Total1' AS Origem
+                                FROM vw_contas_a_receber_cpr
+                                WHERE `Emissão NF` >= '{datainicial}' AND `Emissão NF` < '{datafinal}'
 
-    UNION ALL
+                                UNION ALL
 
-    SELECT
-        NF,
-        `Título` AS Titulo,
-        DATE_FORMAT(`Emissão NF`, '%d/%m/%Y') AS EmissaoNF,
-        Cliente,
-        DATE_FORMAT(`Data Vencimento`, '%d/%m/%Y') AS DataVencimento,
-        DATE_FORMAT(`Data Baixa`, '%d/%m/%Y') AS DataBaixa,
-        Documento,
-        `Conta DRE` AS ContaDre,
-        Complemento,
-        `Valor Bruto` AS ValorBruto,
-        Valor,
-        `Centro de Custo` AS CentroDeCusto,
-        `% Centro de Custo` AS PercentCentroDeCusto,
-        `Descrição CC` AS DescricaoCC,
-        `Valor CC` AS ValorCC,
-        `Forma Pagamento` AS FormaPagamento,
-        Cancelado,
-        `Motivo Cancelamento` AS MotivoCancelamento,
-        'Total2' AS Origem
-    FROM vw_contas_a_receber_cpr
-    WHERE `Data Baixa` >= '{datainicial}' AND `Data Baixa` < '{datafinal}'
-      AND `Emissão NF` < '{datainicial}'
+                                SELECT
+                                    NF,
+                                    `Título` AS Titulo,
+                                    DATE_FORMAT(`Emissão NF`, '%d/%m/%Y') AS EmissaoNF,
+                                    Cliente,
+                                    DATE_FORMAT(`Data Vencimento`, '%d/%m/%Y') AS DataVencimento,
+                                    DATE_FORMAT(`Data Baixa`, '%d/%m/%Y') AS DataBaixa,
+                                    Documento,
+                                    `Conta DRE` AS ContaDre,
+                                    Complemento,
+                                    `Valor Bruto` AS ValorBruto,
+                                    Valor,
+                                    `Centro de Custo` AS CentroDeCusto,
+                                    `% Centro de Custo` AS PercentCentroDeCusto,
+                                    `Descrição CC` AS DescricaoCC,
+                                    `Valor CC` AS ValorCC,
+                                    `Forma Pagamento` AS FormaPagamento,
+                                    Cancelado,
+                                    `Motivo Cancelamento` AS MotivoCancelamento,
+                                    'Total2' AS Origem
+                                FROM vw_contas_a_receber_cpr
+                                WHERE `Data Baixa` >= '{datainicial}' AND `Data Baixa` < '{datafinal}'
+                                  AND `Emissão NF` < '{datainicial}'
 
-    UNION ALL
+                                UNION ALL
 
-    SELECT
-        NF,
-        `Título` AS Titulo,
-        DATE_FORMAT(`Emissão NF`, '%d/%m/%Y') AS EmissaoNF,
-        Cliente,
-        DATE_FORMAT(`Data Vencimento`, '%d/%m/%Y') AS DataVencimento,
-        DATE_FORMAT(`Data Baixa`, '%d/%m/%Y') AS DataBaixa,
-        Documento,
-        `Conta DRE` AS ContaDre,
-        Complemento,
-        `Valor Bruto` AS ValorBruto,
-        Valor,
-        `Centro de Custo` AS CentroDeCusto,
-        `% Centro de Custo` AS PercentCentroDeCusto,
-        `Descrição CC` AS DescricaoCC,
-        `Valor CC` AS ValorCC,
-        `Forma Pagamento` AS FormaPagamento,
-        Cancelado,
-        `Motivo Cancelamento` AS MotivoCancelamento,
-        'Total3' AS Origem
-    FROM vw_contas_a_receber_cpr
-    WHERE `Emissão NF` >= '{datainicial}' AND `Emissão NF` < '{datafinal}'
-      AND (`Data Baixa` IS NULL OR `Data Baixa` >= '{datafinal}')
-) AS dados
-GROUP BY
-    NF, Titulo, CentroDeCusto;";
+                                SELECT
+                                    NF,
+                                    `Título` AS Titulo,
+                                    DATE_FORMAT(`Emissão NF`, '%d/%m/%Y') AS EmissaoNF,
+                                    Cliente,
+                                    DATE_FORMAT(`Data Vencimento`, '%d/%m/%Y') AS DataVencimento,
+                                    DATE_FORMAT(`Data Baixa`, '%d/%m/%Y') AS DataBaixa,
+                                    Documento,
+                                    `Conta DRE` AS ContaDre,
+                                    Complemento,
+                                    `Valor Bruto` AS ValorBruto,
+                                    Valor,
+                                    `Centro de Custo` AS CentroDeCusto,
+                                    `% Centro de Custo` AS PercentCentroDeCusto,
+                                    `Descrição CC` AS DescricaoCC,
+                                    `Valor CC` AS ValorCC,
+                                    `Forma Pagamento` AS FormaPagamento,
+                                    Cancelado,
+                                    `Motivo Cancelamento` AS MotivoCancelamento,
+                                    'Total3' AS Origem
+                                FROM vw_contas_a_receber_cpr
+                                WHERE `Emissão NF` >= '{datainicial}' AND `Emissão NF` < '{datafinal}'
+                                  AND (`Data Baixa` IS NULL OR `Data Baixa` >= '{datafinal}')
+                            ) AS dados
+                            GROUP BY
+                                NF, Titulo, CentroDeCusto;";
 
                     var result = connectionMDB.Query<CReceberMdbDTO>(query);
 
@@ -338,9 +338,9 @@ GROUP BY
                                         SET
                                             DELETED = 1 
                                         WHERE
-                                            TITULO = TITULO = @TITULO and NF = @NF and CENTROCUSTO = @CENTROCUSTO;";
+                                            TITULO = @TITULO and NF = @NF and CENTROCUSTO = @CENTROCUSTO;";
 
-                                    var res = connectionSQL.Execute(query, exists) ;
+                                    var res = connectionSQL.Execute(query, item) ;
                                     
                                 }
                             }
