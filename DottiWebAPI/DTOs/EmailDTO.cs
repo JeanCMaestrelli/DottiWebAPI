@@ -2,10 +2,10 @@
 {
     public class LSTEMAIL
     {
-        public string IDMAPA { get; set; }
-        public string IDSOCIO { get; set; }
-        public string EMAIL { get; set; }
-        public string RELATORIO { get; set; }
+        public string? IDMAPA { get; set; }
+        public string? IDSOCIO { get; set; }
+        public string? EMAIL { get; set; }
+        public string? RELATORIO { get; set; }
     }
 
     public class ParamsEmail

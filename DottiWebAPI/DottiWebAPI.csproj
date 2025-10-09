@@ -28,6 +28,21 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Update="Report\bkp\MapaGeralIndReport - Copia.frx">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="Report\bkp\MapaGeralReport - Copia.frx">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="Report\bkp\MapaIndAgrupadoReport - Copia.frx">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="Report\bkp\MapaIndReport - Copia.frx">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="Report\bkp\SociosReport - Copia.frx">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Report\MapaGeralIndReport.frx">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

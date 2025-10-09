@@ -29,7 +29,6 @@ namespace DottiWebAPI.Repository.Login
         private readonly RendimentosInterface _IReceitasFinanceiras;
         private readonly ContasPagarInterface _IContasPagar;
         private readonly OutrasReceitasInterface _IOutrasReceitas;
-        int _CodNovoMapa;
 
         public MapaIndRepository(DapperContext context, ContasReceberInterface ContasReceber, RendimentosInterface ReceitasFinanceiras,ContasPagarInterface contasPagar, OutrasReceitasInterface IOutrasReceita)
         {

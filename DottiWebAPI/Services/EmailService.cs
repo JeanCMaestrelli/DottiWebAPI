@@ -8,12 +8,12 @@
 
     public class EmailService
     {
-        private string smtpServer;
+        private string? smtpServer;
         private int smtpPort;
-        private string smtpUser;
-        private string smtpPass;
-        private string autor;
-        private string sender;
+        private string? smtpUser;
+        private string? smtpPass;
+        private string? autor;
+        private string? sender;
         private readonly ParamsEmail _paramsEmail;
 
         public EmailService(IOptions<ParamsEmail> paramsEmail)
@@ -29,7 +29,7 @@
         }
 
 
-        public ResponseDto SendEmail(string from, string to, string subject, string body, string[] attachmentPaths = null)
+        public ResponseDto SendEmail(string from, string to, string subject, string body, string[]? attachmentPaths = null)
         {
             using (MailMessage mail = new MailMessage())
             {

@@ -39,7 +39,7 @@ namespace DottiWebAPI.Services
 
             IConfiguration config = builder.Build();
 
-            string ConnectionString = config.GetConnectionString("DbConnection");
+            string? ConnectionString = config.GetConnectionString("DbConnection");
 
             using (var connection = new SqlConnection(ConnectionString))
             {
@@ -58,7 +58,7 @@ namespace DottiWebAPI.Services
 
             IConfiguration config = builder.Build();
 
-            string ConnectionString = config.GetConnectionString("DbConnection");
+            string? ConnectionString = config.GetConnectionString("DbConnection");
 
             using (var connection = new SqlConnection(ConnectionString))
             {
@@ -90,7 +90,7 @@ namespace DottiWebAPI.Services
                 .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
 
             IConfiguration config = builder.Build();
-            string connectionString = config.GetConnectionString("DbConnection");
+            string? connectionString = config.GetConnectionString("DbConnection");
 
             List<string> columnNames = new List<string>();
 

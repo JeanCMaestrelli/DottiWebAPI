@@ -14,4 +14,10 @@ namespace DottiWebAPI.DTOs
         public List<T>? Data { get; set; }
     }
 
+    public enum TipoArquivo
+    {
+        FilePath = 1,
+        FileContentResult = 2
+    }
+
 }
