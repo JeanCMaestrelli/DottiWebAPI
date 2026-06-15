@@ -32,6 +32,7 @@ namespace DottiWebAPI.Repository.Login
                         "CGERENCIAL = @CGERENCIAL," +
                         "RECEITAS = @RECEITAS," +
                         "REPASSE = @REPASSE," +
+                        "FUNDO = @FUNDO," +
                         "CODUSUARIOALT = @CODUSUARIOALT," +
                         "DTALTERACAO =  @DTALTERACAO " +
                         "where  CODIMPOSTO = @CODIMPOSTO";
@@ -44,6 +45,7 @@ namespace DottiWebAPI.Repository.Login
                         CGERENCIAL = Impostos.CGERENCIAL,
                         RECEITAS = Impostos.RECEITAS,
                         REPASSE = Impostos.REPASSE,
+                        FUNDO = Impostos.FUNDO,
                         CODUSUARIOALT = Impostos.CODUSUARIOALT,
                         DTALTERACAO = DateTime.Now,
                     };
@@ -78,9 +80,9 @@ namespace DottiWebAPI.Repository.Login
                 try
                 {
                     var query = "insert into CImpostos " +
-                        "(DESCRICAO,ALIQUOTA,CGERENCIAL,RECEITAS,REPASSE,CODUSUARIOCAD,DTCRIACAO) " +
+                        "(DESCRICAO,ALIQUOTA,CGERENCIAL,RECEITAS,REPASSE,FUNDO,CODUSUARIOCAD,DTCRIACAO) " +
                         "values " +
-                        "(@DESCRICAO,@ALIQUOTA,@CGERENCIAL,@RECEITAS,@REPASSE,@CODUSUARIOCAD,@DTCRIACAO)";
+                        "(@DESCRICAO,@ALIQUOTA,@CGERENCIAL,@RECEITAS,@REPASSE,@FUNDO,@CODUSUARIOCAD,@DTCRIACAO)";
 
                     var tipo = new
                     {
@@ -89,6 +91,7 @@ namespace DottiWebAPI.Repository.Login
                         CGERENCIAL = Impostos.CGERENCIAL,
                         RECEITAS = Impostos.RECEITAS,
                         REPASSE = Impostos.REPASSE,
+                        FUNDO = Impostos.FUNDO,
                         CODUSUARIOCAD = Impostos.CODUSUARIOCAD,
                         DTCRIACAO = DateTime.Now,
                     };
@@ -159,6 +162,7 @@ namespace DottiWebAPI.Repository.Login
                     CIMPOSTOS.CGERENCIAL,
                     CIMPOSTOS.RECEITAS,
                     CIMPOSTOS.REPASSE,
+                    CIMPOSTOS.FUNDO,
                     CGERENCIAL.DESCRICAO AS DESCGER,
                     CIMPOSTOS.CODUSUARIOCAD,
                     CIMPOSTOS.DTCRIACAO,

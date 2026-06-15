@@ -39,6 +39,23 @@ namespace DottiWebAPI.Controllers
         }
 
         [HttpGet]
+        [Route("getallSociosLegado")]
+        [Authorize]
+        public ActionResult<SociosDTO> GetAllSociosLegadoAsync()
+        {
+            var Socios = _CadSocios.GetAllSociosLegado();
+
+            if (Socios.IsOk)
+            {
+                return Ok(new { Socios = Socios.Data });
+            }
+            else
+            {
+                return BadRequest(new { message = Socios.Error });
+            }
+        }
+
+        [HttpGet]
         [Route("ReportCadSocios")]
         public IActionResult ReportCadSocios()
         {

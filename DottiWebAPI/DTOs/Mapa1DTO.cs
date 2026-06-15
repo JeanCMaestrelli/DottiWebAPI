@@ -136,6 +136,7 @@
     public class RelatorioDistMapa1
     {
         public string? CODIGO { get; set; } = "";
+        public string? CODGRUPO { get; set; }
         public string? GRUPO { get; set; }
         public string? CODSOCIO { get; set; }
         public string? SOCIO { get; set; }
@@ -181,6 +182,37 @@
         public string? NUCLEO { get; set; } = "";
         public string? PORCENTF { get; set; } = "";
         public string? VALORFORMAT { get; set; } = "";
+    }
+
+    public class RelatorioMapa1AnualDTO
+    {
+        public List<RelMapa1AnualDTO> Relatorio { get; set; } = new();
+        public List<RelMapa1AnualCCDTO> TotalCentosCusto { get; set; } = new();
+
+    }
+
+    public class RelMapa1AnualDTO
+    {
+
+        public int Codigo { get; set; }
+        public string? DtInicial { get; set; }
+        public string? DtFinal { get; set; }
+        public bool Fechado { get; set; }
+        public bool Escolhido { get; set; }
+        public List<RelMapa1AnualCCDTO> CentrosCusto { get; set; } = new();
+
+    }
+
+    public class RelMapa1AnualCCDTO
+    {
+        public int CodMapa1 { get; set; }
+        public string? CGerencial { get; set; }
+        public int CodNucleo { get; set; }
+        public string? Nucleo { get; set; }
+        public decimal Valor { get; set; }
+        public string? ValorFormat { get; set; }
+        public decimal Porcent { get; set; }
+        public string? Porcentf { get; set; }
     }
 
 

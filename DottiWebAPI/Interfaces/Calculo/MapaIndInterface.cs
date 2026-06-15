@@ -9,5 +9,10 @@ namespace DottiWebAPI.Interfaces.Calculo
         public ResponseDtoWithData<SocioComPeriodosDTO> BuscarSociosPeriodos(BuscarSociosMapas codigo);
         public ResponseDtoWithData<Mapa1Participacoes> GetMapaInd(int codigo,int codsocio);
 
+
+        public ResponseDtoWithData<MapaIndDTO> BuscarPeriodoMapasLegado(string datainicial, string datafinal);
+        public ResponseDtoWithData<SocioComPeriodosDTO> BuscarSociosPeriodosLegado(BuscarSociosMapas codigo);
+        public ResponseDtoWithData<Mapa1Participacoes> GetMapaIndLegado(int codigo, int codsocio);
+
     }
 }

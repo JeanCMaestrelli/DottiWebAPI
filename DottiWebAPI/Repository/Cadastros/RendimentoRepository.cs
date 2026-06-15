@@ -236,5 +236,55 @@ namespace DottiWebAPI.Repository.Cadastros
                 }
             }
         }
+
+        public ResponseDtoWithData<RendimentosDTO> GetAllRendimentosLegado(string datainicial, string datafinal)
+        {
+            using (var connection = _context.CreateLegadoConnection())
+            {
+                try
+                {
+                    string query = "select " +
+                        "CRENDIMENTOS.CODRENDIMENTO, " +
+                        "CRENDIMENTOS.CODBANCO, " +
+                        "CBANCOS.BANCO," +
+                        "VALOR, " +
+                        "FORMAT(CRENDIMENTOS.DATA, 'dd/MM/yyyy') as DATA, " +
+                        "CRENDIMENTOS.CODCPJ, " +
+                        "CCPJ.CPJ, " +
+                        "CCPJ.DESCRICAO, " +
+                        "CRENDIMENTOS.CODUSUARIOCAD, " +
+                        "CRENDIMENTOS.DTCRIACAO, " +
+                        "CRENDIMENTOS.CODUSUARIOALT, " +
+                        "CRENDIMENTOS.DTALTERACAO  " +
+                        "from CRENDIMENTOS " +
+                        "INNER JOIN CBANCOS " +
+                        "ON CRENDIMENTOS.CODBANCO = CBANCOS.CODBANCO " +
+                        "INNER JOIN CCPJ " +
+                        "ON CRENDIMENTOS.CODCPJ = CCPJ.CODCPJ " +
+                        $"WHERE (DATA BETWEEN '{datainicial}' AND '{datafinal}') " +
+                        "order by CRENDIMENTOS.CODRENDIMENTO";
+
+                    var result = connection.Query<RendimentosDTO>(query);
+
+                    connection.Close();
+                    connection.Dispose();
+                    return new ResponseDtoWithData<RendimentosDTO>
+                    {
+                        IsOk = true,
+                        Error = "",
+                        Data = result.ToList()
+                    };
+                }
+                catch (SqlException e)
+                {
+                    connection.Close();
+                    return new ResponseDtoWithData<RendimentosDTO>
+                    {
+                        IsOk = false,
+                        Error = $"{e.Message} \n\n StackTrace: {e.StackTrace}",
+                    };
+                }
+            }
+        }
     }
 }

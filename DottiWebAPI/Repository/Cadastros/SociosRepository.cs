@@ -323,7 +323,7 @@ namespace DottiWebAPI.Repository.Login
                         "CSP.CODSOCIO," +
                         "CSP.CODGRUPO," +
                         "CGRUPOS.GRUPO," +
-                        "FORMAT(CSP.PORCENTAGEM, 'N', 'pt-BR') AS PORCENTAGEM," +
+                        "FORMAT(CSP.PORCENTAGEM, 'N7', 'pt-BR') AS PORCENTAGEM," +
                         "CSP.CODNUCLEO," +
                         "CNUCLEOS.NUCLEO," +
                         "FORMAT(CSP.DATAINICIO, 'dd/MM/yyyy') as DATAINICIO," +
@@ -495,7 +495,42 @@ namespace DottiWebAPI.Repository.Login
                 }
             }
         }
-    
+
+        public ResponseDtoWithData<SociosDTO> GetAllSociosLegado()
+        {
+            using (var connection = _context.CreateLegadoConnection())
+            {
+                try
+                {
+                    string query = $"select codsocio,nome,email," +
+                        $"FORMAT(datainicio, 'dd/MM/yyyy') as datainicio,ativo,adiantamento " +
+                        $"from CSOCIOS order by codsocio";
+
+                    var result = connection.Query<SociosDTO>(query);
+
+                    return new ResponseDtoWithData<SociosDTO>
+                    {
+                        IsOk = true,
+                        Error = "",
+                        Data = result.ToList()
+                    };
+                }
+                catch (SqlException e)
+                {
+                    return new ResponseDtoWithData<SociosDTO>
+                    {
+                        IsOk = false,
+                        Error = $"{e.Message} \n\n StackTrace: {e.StackTrace}",
+                    };
+                }
+                finally
+                {
+                    connection.Close();
+                    connection.Dispose();
+                }
+            }
+        }
+
 
     }
 }

@@ -249,5 +249,57 @@ namespace DottiWebAPI.Repository.Cadastros
                 }
             }
         }
+
+        public ResponseDtoWithData<OutrasReceitasDTO> GetAllOutrasReceitasLegado(string dtinicial, string dtfinal)
+        {
+            using (var connection = _context.CreateLegadoConnection())
+            {
+                try
+                {
+                    string query = $"select COTRECEITAS.CODOTRECEITAS," +
+                        $"COTRECEITAS.CODNUCLEO," +
+                        $"FORMAT(COTRECEITAS.VALOR, 'N', 'pt-BR') AS VALOR," +
+                        $"FORMAT(COTRECEITAS.PORCENT, 'N', 'pt-BR') AS PORCENT," +
+                        $"FORMAT(COTRECEITAS.DATA, 'dd/MM/yyyy') as DATA," +
+                        $"COTRECEITAS.CODGERENCIAL," +
+                        $"COTRECEITAS.DESCRICAO," +
+                        $"COTRECEITAS.CODUSUARIOCAD," +
+                        $"COTRECEITAS.DTCRIACAO," +
+                        $"COTRECEITAS.CODUSUARIOALT," +
+                        $"COTRECEITAS.DTALTERACAO," +
+                        $"COTRECEITAS.ATIVO," +
+                        $"CNUCLEOS.NUCLEO," +
+                        $"CGERENCIAL.DESCRICAO as DESCGER, " +
+                        $"CGERENCIAL.CGERENCIAL as CGERENCIAL " +
+                        $"from COTRECEITAS " +
+                        $"inner join CNUCLEOS ON " +
+                        $"COTRECEITAS.CODNUCLEO = CNUCLEOS.CODNUCLEO " +
+                        $"inner join CGERENCIAL ON " +
+                        $"COTRECEITAS.CODGERENCIAL = CGERENCIAL.CODGERENCIAL " +
+                        $"where COTRECEITAS.DATA >= '{dtinicial}' and COTRECEITAS.DATA < '{Convert.ToDateTime(dtfinal).AddDays(1).ToString("dd/MM/yyyy")}' " +
+                        $"and COTRECEITAS.ATIVO = 1";
+
+                    var result = connection.Query<OutrasReceitasDTO>(query);
+
+                    connection.Close();
+                    connection.Dispose();
+                    return new ResponseDtoWithData<OutrasReceitasDTO>
+                    {
+                        IsOk = true,
+                        Error = "",
+                        Data = result.ToList()
+                    };
+                }
+                catch (SqlException e)
+                {
+                    connection.Close();
+                    return new ResponseDtoWithData<OutrasReceitasDTO>
+                    {
+                        IsOk = false,
+                        Error = $"{e.Message} \n\n StackTrace: {e.StackTrace}",
+                    };
+                }
+            }
+        }
     }
 }

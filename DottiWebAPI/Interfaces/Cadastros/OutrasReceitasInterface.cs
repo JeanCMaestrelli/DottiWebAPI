@@ -9,5 +9,6 @@ namespace DottiWebAPI.Interfaces.Cadastros
         public ResponseDto DeletarOutrasReceitas(int codot);
         public ResponseDtoWithData<OutrasReceitasDTO> GetAllOutrasReceitas();
         public ResponseDtoWithData<OutrasReceitasDTO> GetAllOutrasReceitas(string dtinicial, string dtfinal);
+        public ResponseDtoWithData<OutrasReceitasDTO> GetAllOutrasReceitasLegado(string dtinicial, string dtfinal);
     }
 }

@@ -3,6 +3,7 @@ using DocumentFormat.OpenXml.InkML;
 using FastReport.Table;
 using Microsoft.Data.SqlClient;
 using System.Data;
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -50,6 +51,25 @@ namespace DottiWebAPI.Services
                 return result.ToList();
             }
         }
+        public static List<T> DLookupLegado<T>(string tableName, string whereCondition)
+        {
+            var builder = new ConfigurationBuilder()
+            .SetBasePath(Directory.GetCurrentDirectory())
+            .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
+
+            IConfiguration config = builder.Build();
+
+            string? ConnectionString = config.GetConnectionString("DbConnection2");
+
+            using (var connection = new SqlConnection(ConnectionString))
+            {
+                string query = $"SELECT * FROM {tableName} WHERE {whereCondition}";
+
+                var result = connection.Query<T>(query);
+
+                return result.ToList();
+            }
+        }
         public static List<T> DLookup<T>(string Query)
         {
             var builder = new ConfigurationBuilder()
@@ -59,6 +79,23 @@ namespace DottiWebAPI.Services
             IConfiguration config = builder.Build();
 
             string? ConnectionString = config.GetConnectionString("DbConnection");
+
+            using (var connection = new SqlConnection(ConnectionString))
+            {
+                var result = connection.Query<T>(Query);
+
+                return result.ToList();
+            }
+        }
+        public static List<T> DLookupLegado<T>(string Query)
+        {
+            var builder = new ConfigurationBuilder()
+            .SetBasePath(Directory.GetCurrentDirectory())
+            .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
+
+            IConfiguration config = builder.Build();
+
+            string? ConnectionString = config.GetConnectionString("DbConnection2");
 
             using (var connection = new SqlConnection(ConnectionString))
             {
@@ -115,5 +152,32 @@ namespace DottiWebAPI.Services
 
             return columnNames;
         }
+        public static string FormatarValor(string valorStr)
+        {
+            if (decimal.TryParse(valorStr, NumberStyles.Any, CultureInfo.InvariantCulture, out decimal valor))
+            {
+                return valor.ToString("N2", new CultureInfo("pt-BR"));
+            }
+            return valorStr; // Retorna original se não conseguir converter
+        }
+        public static int CompareHierarquiaCGerencial(string a, string b)
+        {
+            var partesA = a.Split('.');
+            var partesB = b.Split('.');
+
+            int max = Math.Max(partesA.Length, partesB.Length);
+
+            for (int i = 0; i < max; i++)
+            {
+                int valorA = i < partesA.Length ? int.Parse(partesA[i]) : 0;
+                int valorB = i < partesB.Length ? int.Parse(partesB[i]) : 0;
+
+                if (valorA != valorB)
+                    return valorA.CompareTo(valorB);
+            }
+
+            return 0;
+        }
+
     }
 }

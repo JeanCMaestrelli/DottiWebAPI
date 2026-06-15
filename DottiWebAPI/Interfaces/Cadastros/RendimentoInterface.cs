@@ -9,5 +9,6 @@ namespace DottiWebAPI.Interfaces.Cadastros
         public ResponseDto DeletarRendimentos(int codbanco);
         public ResponseDtoWithData<RendimentosDTO> GetAllRendimentos();
         public ResponseDtoWithData<RendimentosDTO> GetAllRendimentos(string datainicial, string datafinal);
+        public ResponseDtoWithData<RendimentosDTO> GetAllRendimentosLegado(string datainicial, string datafinal);
     }
 }
