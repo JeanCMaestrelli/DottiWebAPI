@@ -331,7 +331,7 @@ namespace DottiWebAPI.Repository.Login
                     var totcentroscusto = connection.Query<Mapa1CentroCustoDTO>(query);
                     //############## BUSCA CENTROS DE CUSTO ###########################################
 
-                    //############## BUSCA DISTRIBUIÇÃO MAPA1 ###########################################
+                    //############## BUSCA DISTRIBUIÇÃO FUNDO COMUM ###########################################
                     query = $@"select 
                     MAPA1DIST.CODIGO, 
                     MAPA1DIST.CODMAPA1,
@@ -348,7 +348,7 @@ namespace DottiWebAPI.Repository.Login
                     MAPA1DIST.CODSOCIO = CSOCIOS.CODSOCIO
                     INNER JOIN CGRUPOS ON
                     MAPA1DIST.CODGRUPO = CGRUPOS.CODGRUPO 
-                    WHERE MAPA1DIST.CODMAPA1 = {codigo} 
+                    WHERE MAPA1DIST.CODMAPA1 = {codigo}
                     order by MAPA1DIST.CODIGO";
 
                     var totdist = connection.Query<Mapa1DistDTO>(query);
@@ -363,19 +363,20 @@ namespace DottiWebAPI.Repository.Login
                         NOME = "-",
                         PORCENTAGEM = 0,
                         PORCENTF = "-",
-                        TOTAIS = totdist.Sum(x => x.TOTAIS),
-                        VALORFORMAT = totdist.Sum(x => x.TOTAIS).ToString("N2", new CultureInfo("pt-BR"))
-
+                        //****** removido o grupo de gestao do calculo .Where(x => x.CODGRUPO != 9) ******
+                        //****** grupo de gestao deve ser separado em uma nova aba ******
+                        TOTAIS = totdist.Where(x => x.CODGRUPO != 9).Sum(x => x.TOTAIS),
+                        VALORFORMAT = totdist.Where(x => x.CODGRUPO != 9).Sum(x => x.TOTAIS).ToString("N2", new CultureInfo("pt-BR"))
                     };
 
                     var dist1 = new List<Mapa1DistDTO>();
                     dist1 = totdist.ToList();
                     dist1.Add(novodist1);
 
-                    //############## BUSCA DISTRIBUIÇÃO MAPA1 ###########################################
+                    //############## BUSCA DISTRIBUIÇÃO FUNDO COMUM ###########################################
 
 
-                    //############## BUSCA DISTRIBUIÇÃO MAPA1 CENTROS DE CUSTO ##########################
+                    //############## BUSCA DISTRIBUIÇÃO FUNDO COMUM CENTROS DE CUSTO ##########################
                     query = $@"SELECT *, 
                     FORMAT(VALOR, 'N', 'pt-BR') AS VALORFORMAT, 
                     FORMAT(PORCENT, 'N', 'pt-BR') AS PORCENTF 
@@ -420,9 +421,9 @@ namespace DottiWebAPI.Repository.Login
                     }
 
 
-                    //############## BUSCA DISTRIBUIÇÃO MAPA1 CENTROS DE CUSTO ##################################
+                    //############## BUSCA DISTRIBUIÇÃO FUNDO COMUM CENTROS DE CUSTO ##################################
 
-                    //############## BUSCA DISTRIBUIÇÃO MAPA2 PARTICIPAÇÕES ###########################################
+                    //############## BUSCA DISTRIBUIÇÃO NUCLEOS PARTICIPAÇÕES ###########################################
 
                     query = $@"select 
                     MAPA2DIST.CODIGO, 
@@ -464,10 +465,10 @@ namespace DottiWebAPI.Repository.Login
                     dist2 = totdist2.ToList();
                     dist2.Add(novodist2);
 
-                    //############## BUSCA DISTRIBUIÇÃO MAPA2 PARTICIPAÇÕES ###########################################
+                    //############## BUSCA DISTRIBUIÇÃO NUCLEOS PARTICIPAÇÕES ###########################################
 
 
-                    //############## BUSCA DISTRIBUIÇÃO MAPA2 CENTROS DE CUSTO ###########################################
+                    //############## BUSCA DISTRIBUIÇÃO NUCLEOS CENTROS DE CUSTO ###########################################
                     query = $@"SELECT *, 
                     FORMAT(VALOR, 'N', 'pt-BR') AS VALORFORMAT, 
                     FORMAT(PORCENT, 'N', 'pt-BR') AS PORCENTF 
@@ -512,7 +513,7 @@ namespace DottiWebAPI.Repository.Login
                     }
 
 
-                    //############## BUSCA DISTRIBUIÇÃO MAPA2 CENTROS DE CUSTO ###########################################
+                    //############## BUSCA DISTRIBUIÇÃO NUCLEOS CENTROS DE CUSTO ###########################################
 
 
                     var result = new Mapa1Participacoes
@@ -899,18 +900,18 @@ namespace DottiWebAPI.Repository.Login
                     //#################################################################  
 
                     //############# DISTRIBUIÇÃO SÓCIOS FUNDO, GESTÃO E ALUGUEL ##############
-                        // distribuição do destaque de 13,30% entre os sócios de gestao
+                    // distribuição do destaque de 13,30% entre os sócios de gestao
 
-                    //var lstDistribuicaoFundoGestaoAluguel = CalcularDistribuicaoSociosFundoGestaoAluguel(auxCalculo);
-                    //if (!(lstDistribuicaoFundoGestaoAluguel.IsOk))
-                    //{
-                    //    if (auxCalculo.CodNovoMapa != 0) DeletarMapa1(auxCalculo.CodNovoMapa);
-                    //    return new ResponseDto
-                    //    {
-                    //        IsOk = false,
-                    //        Error = lstDistribuicaoFundoGestaoAluguel.Error
-                    //    };
-                    //}
+                    var lstDistribuicaoFundoGestaoAluguel = CalcularDistribuicaoSociosFundoGestaoAluguel(auxCalculo);
+                    if (!(lstDistribuicaoFundoGestaoAluguel.IsOk))
+                    {
+                        if (auxCalculo.CodNovoMapa != 0) DeletarMapa1(auxCalculo.CodNovoMapa);
+                        return new ResponseDto
+                        {
+                            IsOk = false,
+                            Error = lstDistribuicaoFundoGestaoAluguel.Error
+                        };
+                    }
 
                     //#######################################################################
 
@@ -2493,7 +2494,8 @@ namespace DottiWebAPI.Repository.Login
                         var fundo33 = auxCalculoMapa.CentrosCustoFundoReservaGestaoAluguel
                             .Where(x => x.CODNUCLEO == centros.CODNUCLEO).FirstOrDefault().VALOR;
 
-                        var fundoCusteio = auxCalculoMapa.CentrosCustoFundoCusteioDespesasExtra
+                        var fundoCusteio = auxCalculoMapa.CentrosCustoFundoCusteioDespesasExtra.Count() == 0 ? 0 
+                            : auxCalculoMapa.CentrosCustoFundoCusteioDespesasExtra
                             .Where(x => x.CODNUCLEO == centros.CODNUCLEO).FirstOrDefault().VALOR;
 
                         var val = (resLiq - fundo33 - fundoCusteio);

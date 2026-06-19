@@ -203,10 +203,13 @@ namespace DottiWebAPI.Repository.Login
                         ";
 
                     var totais = connection.Query<Mapa1TotaisDTO>(query);
+
+                    var listaOrdenada = totais.OrderBy(x => x.CGERENCIAL, Comparer<string>.Create(Helper.CompareHierarquiaCGerencial)).ToList();
+
                     //############## BUSCA PARTICIPAÇÕES ###########################################
 
                     //############## BUSCA CENTROS DE CUSTO ###########################################
-                    query = $"SELECT *, CODNUCLEO, " +
+                    query = $@"SELECT *, CODNUCLEO, " +
                      $"FORMAT(VALOR, 'N', 'pt-BR') AS VALORFORMAT, " +
                      $"FORMAT(PORCENT, 'N', 'pt-BR') AS PORCENTF " +
                      $"FROM MAPA1CCUSTO " +
@@ -240,88 +243,74 @@ namespace DottiWebAPI.Repository.Login
                             FORMAT(TOTAIS, 'N', 'pt-BR') AS VALORFORMAT,
                             ORIGEM
                         FROM (
-                            -- MAPA1
+                            -- FUNDO
                             SELECT 
-                                MAPA1DIST.CODIGO,
-                                MAPA1DIST.CODMAPA1 AS CODMAPA,
-                                MAPA1DIST.CODSOCIO,
-                                CSOCIOS.NOME,
-                                CSOCIOS.ADIANTAMENTO,
-                                MAPA1DIST.CODGRUPO,
-                                CGRUPOS.DESCRICAO AS GRUPO,
-                                MAPA1DIST.PORCENTAGEM,
-                                MAPA1DIST.TOTAIS,
-                                'MAPA1' AS ORIGEM
-                            FROM MAPA1DIST
-                            INNER JOIN CSOCIOS ON MAPA1DIST.CODSOCIO = CSOCIOS.CODSOCIO
-                            INNER JOIN CGRUPOS ON MAPA1DIST.CODGRUPO = CGRUPOS.CODGRUPO
-                            WHERE MAPA1DIST.CODMAPA1 = {codigo} AND MAPA1DIST.CODSOCIO = {codsocio}
+                                M1.CODIGO,
+                                M1.CODMAPA1 AS CODMAPA,
+                                M1.CODSOCIO,
+                                S.NOME,
+                                S.ADIANTAMENTO,
+                                M1.CODGRUPO,
+                                G.DESCRICAO AS GRUPO,
+                                M1.PORCENTAGEM,
+                                M1.TOTAIS,
+                                'FUNDO' AS ORIGEM
+                            FROM MAPA1DIST M1
+                            INNER JOIN CSOCIOS S ON M1.CODSOCIO = S.CODSOCIO
+                            INNER JOIN CGRUPOS G ON M1.CODGRUPO = G.CODGRUPO
+                            WHERE M1.CODMAPA1 = {codigo} AND M1.CODSOCIO = {codsocio}
 
                             UNION ALL
 
-                            -- MAPA2
+                            -- NUCLEOS
                             SELECT 
-                                MAPA2DIST.CODIGO,
-                                MAPA2DIST.CODMAPA2 AS CODMAPA,
-                                MAPA2DIST.CODSOCIO,
-                                CSOCIOS.NOME,
-                                CSOCIOS.ADIANTAMENTO,
-                                MAPA2DIST.CODGRUPO,
-                                CGRUPOS.DESCRICAO AS GRUPO,
-                                MAPA2DIST.PORCENTAGEM,
-                                MAPA2DIST.TOTAIS,
-                                'MAPA2' AS ORIGEM
-                            FROM MAPA2DIST
-                            INNER JOIN CSOCIOS ON MAPA2DIST.CODSOCIO = CSOCIOS.CODSOCIO
-                            INNER JOIN CGRUPOS ON MAPA2DIST.CODGRUPO = CGRUPOS.CODGRUPO
-                            WHERE MAPA2DIST.CODMAPA2 = {codigo} AND MAPA2DIST.CODSOCIO = {codsocio}
+                                M2.CODIGO,
+                                M2.CODMAPA2 AS CODMAPA,
+                                M2.CODSOCIO,
+                                S.NOME,
+                                S.ADIANTAMENTO,
+                                M2.CODGRUPO,
+                                G.DESCRICAO AS GRUPO,
+                                M2.PORCENTAGEM,
+                                M2.TOTAIS,
+                                'NUCLEOS' AS ORIGEM
+                            FROM MAPA2DIST M2
+                            INNER JOIN CSOCIOS S ON M2.CODSOCIO = S.CODSOCIO
+                            INNER JOIN CGRUPOS G ON M2.CODGRUPO = G.CODGRUPO
+                            WHERE M2.CODMAPA2 = {codigo} AND M2.CODSOCIO = {codsocio}
 
                             UNION ALL
 
-                            -- TOTAL
+                            -- TOTAL (somando FUNDO + NUCLEOS em uma única linha)
                             SELECT 
                                 NULL AS CODIGO,
                                 NULL AS CODMAPA,
-                                CODSOCIO,
-                                NOME,
-                                ADIANTAMENTO,
-                                CODGRUPO,
-                                GRUPO,
-                                SUM(PORCENTAGEM) AS PORCENTAGEM,
-                                SUM(TOTAIS) AS TOTAIS,
+                                C.CODSOCIO,
+                                C.NOME,
+                                C.ADIANTAMENTO,
+                                NULL AS CODGRUPO,
+                                'TOTAL' AS GRUPO,
+                                SUM(COMB.PORCENTAGEM) AS PORCENTAGEM,
+                                SUM(COMB.TOTAIS) AS TOTAIS,
                                 'TOTAL' AS ORIGEM
                             FROM (
-                                SELECT 
-                                    MAPA1DIST.CODSOCIO,
-                                    CSOCIOS.NOME,
-                                    CSOCIOS.ADIANTAMENTO,
-                                    MAPA1DIST.CODGRUPO,
-                                    CGRUPOS.DESCRICAO AS GRUPO,
-                                    MAPA1DIST.PORCENTAGEM,
-                                    MAPA1DIST.TOTAIS
-                                FROM MAPA1DIST
-                                INNER JOIN CSOCIOS ON MAPA1DIST.CODSOCIO = CSOCIOS.CODSOCIO
-                                INNER JOIN CGRUPOS ON MAPA1DIST.CODGRUPO = CGRUPOS.CODGRUPO
-                                WHERE MAPA1DIST.CODMAPA1 = {codigo} AND MAPA1DIST.CODSOCIO = {codsocio}
+                                SELECT M1.CODSOCIO, S.NOME, S.ADIANTAMENTO, M1.PORCENTAGEM, M1.TOTAIS
+                                FROM MAPA1DIST M1
+                                INNER JOIN CSOCIOS S ON M1.CODSOCIO = S.CODSOCIO
+                                WHERE M1.CODMAPA1 = {codigo} AND M1.CODSOCIO = {codsocio}
 
                                 UNION ALL
 
-                                SELECT 
-                                    MAPA2DIST.CODSOCIO,
-                                    CSOCIOS.NOME,
-                                    CSOCIOS.ADIANTAMENTO,
-                                    MAPA2DIST.CODGRUPO,
-                                    CGRUPOS.DESCRICAO AS GRUPO,
-                                    MAPA2DIST.PORCENTAGEM,
-                                    MAPA2DIST.TOTAIS
-                                FROM MAPA2DIST
-                                INNER JOIN CSOCIOS ON MAPA2DIST.CODSOCIO = CSOCIOS.CODSOCIO
-                                INNER JOIN CGRUPOS ON MAPA2DIST.CODGRUPO = CGRUPOS.CODGRUPO
-                                WHERE MAPA2DIST.CODMAPA2 = {codigo} AND MAPA2DIST.CODSOCIO = {codsocio}
-                            ) AS COMBINADO
-                            GROUP BY CODSOCIO, NOME, ADIANTAMENTO,CODGRUPO, GRUPO
+                                SELECT M2.CODSOCIO, S.NOME, S.ADIANTAMENTO, M2.PORCENTAGEM, M2.TOTAIS
+                                FROM MAPA2DIST M2
+                                INNER JOIN CSOCIOS S ON M2.CODSOCIO = S.CODSOCIO
+                                WHERE M2.CODMAPA2 = {codigo} AND M2.CODSOCIO = {codsocio}
+                            ) AS COMB
+                            INNER JOIN CSOCIOS C ON COMB.CODSOCIO = C.CODSOCIO
+                            GROUP BY C.CODSOCIO, C.NOME, C.ADIANTAMENTO
                         ) AS FINAL
-                        ORDER BY CODGRUPO, ORIGEM;";
+                        ORDER BY ORIGEM;
+                        ";
 
                     var totdist = connection.Query<Mapa1DistDTO>(query);
 
@@ -333,7 +322,7 @@ namespace DottiWebAPI.Repository.Login
                             FROM (
                               -- MAPA1
                               SELECT 
-                                'MAPA1' AS ORIGEM,
+                                'FUNDO' AS ORIGEM,
                                 CODIGO,
                                 CODMAPA1 AS CODMAPA,
                                 CODSOCIO,
@@ -350,7 +339,7 @@ namespace DottiWebAPI.Repository.Login
 
                               -- MAPA2
                               SELECT 
-                                'MAPA2' AS ORIGEM,
+                                'NUCLEOS' AS ORIGEM,
                                 CODIGO,
                                 CODMAPA2 AS CODMAPA,
                                 CODSOCIO,
@@ -416,7 +405,7 @@ namespace DottiWebAPI.Repository.Login
                     var result = new Mapa1Participacoes
                     {
                         MAPA1 = mapa1.FirstOrDefault(),
-                        TOTAIS = totais.ToList(),
+                        TOTAIS = listaOrdenada,
                         CENTROSCUSTO = totcentroscusto.ToList(),
                         DISTRIB = totdist.ToList(),
                         DISTRIBCC = totdistcc.ToList(),

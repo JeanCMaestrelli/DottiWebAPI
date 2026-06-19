@@ -703,11 +703,13 @@ namespace DottiWebAPI.Controllers
                 var TotaisSeparadosCgerencial = Mapa1.Data.FirstOrDefault()?.TOTAIS.ToList();
                 var CCustoSeparadosNucleo = Mapa1.Data.FirstOrDefault()?.CENTROSCUSTO.GroupBy(x => x.CODNUCLEO).ToList();
 
-                var TotaisdistSocios = Mapa1.Data.FirstOrDefault()?.DISTRIB.ToList();
-                var TotaisdistSociosCC = Mapa1.Data.FirstOrDefault()?.DISTRIBCC.GroupBy(x => x.CODNUCLEO).ToList();
+                var TotaisDistFundoComum = Mapa1.Data.FirstOrDefault()?.DISTRIB.Where(x => x.CODGRUPO != 9).ToList();
+                var TotaisDistFundoComumCC = Mapa1.Data.FirstOrDefault()?.DISTRIBCC.GroupBy(x => x.CODNUCLEO).ToList();
 
-                var Totaisdist2Socios = Mapa1.Data.FirstOrDefault()?.DISTRIB2.ToList();
-                var Totaisdist2SociosCC = Mapa1.Data.FirstOrDefault()?.DISTRIB2CC.GroupBy(x => x.CODNUCLEO).ToList();
+                var TotaisDistGestao = Mapa1.Data.FirstOrDefault()?.DISTRIB.Where(x => x.CODGRUPO == 9).ToList();
+
+                var TotaisDistNucleos = Mapa1.Data.FirstOrDefault()?.DISTRIB2.ToList();
+                var TotaisDistNucleosCC = Mapa1.Data.FirstOrDefault()?.DISTRIB2CC.GroupBy(x => x.CODNUCLEO).ToList();
 
                 var Nucleos = Mapa1.Data.FirstOrDefault()?.CENTROSCUSTO.GroupBy(x => x.CODNUCLEO)
                     .Select(g=> new 
@@ -797,21 +799,86 @@ namespace DottiWebAPI.Controllers
 
                 }
 
-                var RelatorioDist = new List<RelatorioDistMapa1>();
-                var LinhaRelatDist = new RelatorioDistMapa1();
 
-                foreach (var t in TotaisdistSocios.OrderBy(x => x.NOME))
+
+                var RelatorioDistFundoComum = new List<RelatorioDistMapa1>();
+                var LinhaRelatDistFundoComum = new RelatorioDistMapa1();
+
+                foreach (var t in TotaisDistFundoComum.OrderBy(x => x.NOME))
                 {
-                    LinhaRelatDist.CODIGO = t.CODIGO.ToString();
-                    LinhaRelatDist.CODSOCIO = t.CODSOCIO.ToString();
-                    LinhaRelatDist.GRUPO = t.GRUPO.ToString();
-                    LinhaRelatDist.CODGRUPO = t.CODGRUPO.ToString();
-                    LinhaRelatDist.SOCIO = t.NOME.ToString();
-                    LinhaRelatDist.PARTICF = string.IsNullOrEmpty(t.PORCENTF) || t.PORCENTF == "0,00" ? "" : t.PORCENTF;
-                    LinhaRelatDist.VALORFORMAT = t.VALORFORMAT;
-                    LinhaRelatDist.VALOR = Decimal.Round(t.TOTAIS,2);
+                    LinhaRelatDistFundoComum.CODIGO = t.CODIGO.ToString();
+                    LinhaRelatDistFundoComum.CODSOCIO = t.CODSOCIO.ToString();
+                    LinhaRelatDistFundoComum.GRUPO = t.GRUPO.ToString();
+                    LinhaRelatDistFundoComum.CODGRUPO = t.CODGRUPO.ToString();
+                    LinhaRelatDistFundoComum.SOCIO = t.NOME.ToString();
+                    LinhaRelatDistFundoComum.PARTICF = string.IsNullOrEmpty(t.PORCENTF) || t.PORCENTF == "0,00" ? "" : t.PORCENTF;
+                    LinhaRelatDistFundoComum.VALORFORMAT = t.VALORFORMAT;
+                    LinhaRelatDistFundoComum.VALOR = Decimal.Round(t.TOTAIS,2);
 
-                    foreach (var cc in TotaisdistSociosCC)
+                    foreach (var cc in TotaisDistFundoComumCC)
+                    {
+                        var LinhaCC = new RelatorioDistCentrosCustoDTO();
+                        var socio = cc.Where(x => x.CODSOCIO == t.CODSOCIO);
+                        if (socio.Any())
+                        {
+                            foreach (var c in socio)
+                            {
+                                LinhaCC.CODIGO += c.CODIGO;
+                                LinhaCC.CODSOCIO = LinhaRelatDistFundoComum.CODSOCIO;
+                                LinhaCC.NUCLEO = c.NUCLEO;
+                                LinhaCC.VALORFORMAT = c.VALORFORMAT;
+                                LinhaCC.PORCENTF = c.PORCENTF;
+
+                                LinhaRelatDistFundoComum.CENTROSCUSTO.Add(LinhaCC);
+
+                                LinhaCC = new RelatorioDistCentrosCustoDTO();
+                            }
+                        }
+                        else
+                        {
+                            LinhaRelatDistFundoComum.CENTROSCUSTO.Add(LinhaCC);
+                        }
+                    }
+
+                    RelatorioDistFundoComum.Add(LinhaRelatDistFundoComum);
+                    LinhaRelatDistFundoComum = new RelatorioDistMapa1();
+
+                }
+
+
+
+
+
+
+                var RelatorioDistGest = new List<RelatorioDistMapa1>();
+                var LinhaRelatDistGest = new RelatorioDistMapa1();
+
+
+                var novodist1 = new RelatorioDistMapa1
+                {
+                    CODIGO = "0",//(TotaisDistGestao.Count + 1),
+                    CODSOCIO = "0",
+                    GRUPO = "TOTAIS",
+                    CODGRUPO = "0",
+                    SOCIO = "-",
+                    PARTICF = TotaisDistGestao.Sum(x => x.PORCENTAGEM).ToString("N2", new CultureInfo("pt-BR")),
+                    VALORFORMAT = TotaisDistGestao.Sum(x => x.TOTAIS).ToString("N2", new CultureInfo("pt-BR")),
+                    VALOR = Decimal.Round(TotaisDistGestao.Sum(x => x.TOTAIS), 2)
+                };
+                RelatorioDistGest.Add(novodist1);
+
+                foreach (var t in TotaisDistGestao.OrderByDescending(x => x.PORCENTAGEM))
+                {
+                    LinhaRelatDistGest.CODIGO = t.CODIGO.ToString();
+                    LinhaRelatDistGest.CODSOCIO = t.CODSOCIO.ToString();
+                    LinhaRelatDistGest.GRUPO = t.GRUPO.ToString();
+                    LinhaRelatDistGest.CODGRUPO = t.CODGRUPO.ToString();
+                    LinhaRelatDistGest.SOCIO = t.NOME.ToString();
+                    LinhaRelatDistGest.PARTICF = string.IsNullOrEmpty(t.PORCENTF) || t.PORCENTF == "0,00" ? "" : t.PORCENTF;
+                    LinhaRelatDistGest.VALORFORMAT = t.VALORFORMAT;
+                    LinhaRelatDistGest.VALOR = Decimal.Round(t.TOTAIS, 2);
+
+                    /*foreach (var cc in TotaisdistSociosCC)
                     {
                         var LinhaCC = new RelatorioDistCentrosCustoDTO();
                         var socio = cc.Where(x => x.CODSOCIO == t.CODSOCIO);
@@ -834,18 +901,21 @@ namespace DottiWebAPI.Controllers
                         {
                             LinhaRelatDist.CENTROSCUSTO.Add(LinhaCC);
                         }
-                    }
+                    }*/
 
-                    RelatorioDist.Add(LinhaRelatDist);
+                    RelatorioDistGest.Add(LinhaRelatDistGest);
 
-                    LinhaRelatDist = new RelatorioDistMapa1();
+                    LinhaRelatDistGest = new RelatorioDistMapa1();
 
                 }
+                
 
-                var RelatorioDist2 = new List<RelatorioDistMapa1>();
-                var LinhaRelatDist2 = new RelatorioDistMapa1();
 
-                foreach (var t in Totaisdist2Socios.OrderBy(x => x.NOME))
+
+                var RelatorioDistNucleos = new List<RelatorioDistMapa1>();
+                var LinhaRelatDistNucleos = new RelatorioDistMapa1();
+
+                foreach (var t in TotaisDistNucleos.OrderBy(x => x.NOME))
                 {
 
                     //if(t.NOME == "PEDRO GALLOTTI")
@@ -853,16 +923,16 @@ namespace DottiWebAPI.Controllers
                     //    continue;
                     //}
 
-                    LinhaRelatDist2.CODIGO = t.CODIGO.ToString();
-                    LinhaRelatDist2.CODSOCIO = t.CODSOCIO.ToString();
-                    LinhaRelatDist2.GRUPO = t.GRUPO.ToString();
-                    LinhaRelatDist2.CODGRUPO = t.CODGRUPO.ToString();
-                    LinhaRelatDist2.SOCIO = t.NOME.ToString();
-                    LinhaRelatDist2.VALORFORMAT = t.VALORFORMAT;
-                    LinhaRelatDist2.VALOR = Decimal.Round(t.TOTAIS, 2);
-                    LinhaRelatDist2.PARTICF = string.IsNullOrEmpty(t.PORCENTF) || t.PORCENTF == "0,00" ? "" : t.PORCENTF;
+                    LinhaRelatDistNucleos.CODIGO = t.CODIGO.ToString();
+                    LinhaRelatDistNucleos.CODSOCIO = t.CODSOCIO.ToString();
+                    LinhaRelatDistNucleos.GRUPO = t.GRUPO.ToString();
+                    LinhaRelatDistNucleos.CODGRUPO = t.CODGRUPO.ToString();
+                    LinhaRelatDistNucleos.SOCIO = t.NOME.ToString();
+                    LinhaRelatDistNucleos.VALORFORMAT = t.VALORFORMAT;
+                    LinhaRelatDistNucleos.VALOR = Decimal.Round(t.TOTAIS, 2);
+                    LinhaRelatDistNucleos.PARTICF = string.IsNullOrEmpty(t.PORCENTF) || t.PORCENTF == "0,00" ? "" : t.PORCENTF;
 
-                    foreach (var cc in Totaisdist2SociosCC)
+                    foreach (var cc in TotaisDistNucleosCC)
                     {
                         var LinhaCC = new RelatorioDistCentrosCustoDTO();
                         var socio = cc.Where(x => x.CODSOCIO == t.CODSOCIO);
@@ -871,31 +941,34 @@ namespace DottiWebAPI.Controllers
                             foreach (var c in socio)
                             {
                                 LinhaCC.CODIGO += c.CODIGO;
-                                LinhaCC.CODSOCIO = LinhaRelatDist2.CODSOCIO;
+                                LinhaCC.CODSOCIO = LinhaRelatDistNucleos.CODSOCIO;
                                 LinhaCC.NUCLEO = c.NUCLEO;
                                 LinhaCC.VALORFORMAT = c.VALORFORMAT;
                                 LinhaCC.PORCENTF = c.PORCENTF;
 
-                                LinhaRelatDist2.CENTROSCUSTO.Add(LinhaCC);
+                                LinhaRelatDistNucleos.CENTROSCUSTO.Add(LinhaCC);
 
                                 LinhaCC = new RelatorioDistCentrosCustoDTO();
                             }
                         }
                         else
                         {
-                            LinhaRelatDist2.CENTROSCUSTO.Add(LinhaCC);
+                            LinhaRelatDistNucleos.CENTROSCUSTO.Add(LinhaCC);
                         }
                     }
 
-                    RelatorioDist2.Add(LinhaRelatDist2);
-
-                    LinhaRelatDist2 = new RelatorioDistMapa1();
+                    RelatorioDistNucleos.Add(LinhaRelatDistNucleos);
+                    LinhaRelatDistNucleos = new RelatorioDistMapa1();
 
                 }
 
-                var relatorioFiltrado = RelatorioDist
+
+
+
+                // Calculo aba Totalizado
+                var relatorioFiltrado = RelatorioDistFundoComum
                     .Where(x => x.CODGRUPO != "7" && x.CODGRUPO != "8")
-                    .Concat(RelatorioDist2.Where(x => x.CODGRUPO != "7" && x.CODGRUPO != "8"))
+                    .Concat(RelatorioDistNucleos.Where(x => x.CODGRUPO != "7" && x.CODGRUPO != "8"))
                     .GroupBy(x => x.CODSOCIO)
                     .Select(g =>
                     {
@@ -905,35 +978,25 @@ namespace DottiWebAPI.Controllers
                             CODSOCIO = g.Key,
                             GRUPO = g.First()?.GRUPO,
                             CODGRUPO = g.First()?.CODGRUPO,
-                            SOCIO = g.FirstOrDefault()?.SOCIO,
+                            SOCIO = g.First()?.CODGRUPO == "0" ? "TOTAIS" : g.FirstOrDefault()?.SOCIO,
                             VALOR = valorTotal,
                             VALORFORMAT = valorTotal.ToString("N2", new CultureInfo("pt-BR"))
                         };
                     })
                     .ToList();
 
-                // Calcular o total dos grupos 7 e 8
-                var totalGrupos78 = RelatorioDist
-                    .Concat(RelatorioDist2)
-                    .Where(x => x.CODGRUPO == "10")
-                    .Sum(x => x.VALOR);
 
-                // Localizar o item do grupo "0" (TOTAIS) e subtrair
-                var totais = relatorioFiltrado.FirstOrDefault(x => x.CODGRUPO == "0");
-                if (totais != null)
-                {
-                    totais.VALOR -= totalGrupos78;
-                    totais.VALORFORMAT = totais.VALOR.ToString("N2", new CultureInfo("pt-BR"));
-                }
-
-                //  Ordenar com TOTAIS por último
+                //  Ordenar com TOTAIS por primeiro
                 var RelatorioDistTot = relatorioFiltrado
-                    .OrderBy(x => x.CODGRUPO == "0" ? 1 : 0) // TOTAIS (grupo 0) por último
-                    .ThenBy(x => x.SOCIO)
+                    //.OrderBy(x => x.CODGRUPO == "0" ? 1 : 0) // TOTAIS (grupo 0) por último
+                    //.ThenBy(x => x.SOCIO)
                     .ToList();
 
 
-                return Ok(new { mapa1 = Relatorio , distrib = RelatorioDist, distrib2 = RelatorioDist2, distribTot = RelatorioDistTot, nucleos = Nucleos, nucleosheader = NucleosHeader });
+                return Ok(new { mapa1 = Relatorio , distrib = RelatorioDistFundoComum, 
+                    distrib2 = RelatorioDistNucleos, distrib3 = RelatorioDistGest, 
+                    distribTot = RelatorioDistTot, nucleos = Nucleos, 
+                    nucleosheader = NucleosHeader });
 
             }
             else
