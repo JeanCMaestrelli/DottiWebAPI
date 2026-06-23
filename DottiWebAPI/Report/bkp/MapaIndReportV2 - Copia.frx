@@ -1,0 +1,341 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Report ScriptLanguage="CSharp" ReportInfo.Created="05/03/2025 17:28:25" ReportInfo.Modified="06/22/2026 11:31:32" ReportInfo.CreatorVersion="2025.2.0.0">
+  <ScriptText>using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Windows.Forms;
+using System.Drawing;
+using System.Data;
+using FastReport;
+using FastReport.Data;
+using FastReport.Dialog;
+using FastReport.Barcode;
+using FastReport.Table;
+using FastReport.Utils;
+using FastReport.Matrix;
+
+namespace FastReport
+{
+  public class ReportScript
+  {
+
+
+    private void Cell15_BeforePrint(object sender, EventArgs e)
+    {
+      TextObject cell15 = sender as TextObject;
+      
+      if(cell15.Text.IndexOf(&quot;*&quot;)&gt;0)
+      {
+        cell15.Font = new Font(cell15.Font, FontStyle.Bold);
+        cell15.Text = cell15.Text.Replace(&quot;*&quot;, &quot;&quot;);
+      }
+    }
+
+    private void Cell20_BeforePrint(object sender, EventArgs e)
+    {
+      TextObject cell20 = sender as TextObject;
+      
+      if(cell20.Text.IndexOf(&quot;*&quot;)&gt;0)
+      {
+        cell20.Font = new Font(cell20.Font, FontStyle.Bold);
+        cell20.Text = cell20.Text.Replace(&quot;*&quot;, &quot;&quot;);
+      }
+    }
+  }
+}
+</ScriptText>
+  <Dictionary>
+    <BusinessObjectDataSource Name="LstRelatorio" ReferenceName="LstRelatorio" DataType="System.Collections.Generic.List`1[[DottiWebAPI.DTOs.RelatorioCalcDTO, DottiWebAPI, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]" Enabled="true">
+      <Column Name="CGERENCIAL" DataType="System.String"/>
+      <Column Name="DESC_CONTA_GERENCIAL" DataType="System.String"/>
+      <Column Name="VALOR_CIVEL" DataType="System.String"/>
+      <Column Name="VALOR_CRIME" DataType="System.String"/>
+      <Column Name="VALOR_FAMILIA" DataType="System.String"/>
+      <Column Name="VALOR_ADMINISTRATIVO" DataType="System.String"/>
+      <Column Name="VALOR_REPASSE" DataType="System.String"/>
+      <Column Name="VALOR_TOTAL" DataType="System.String"/>
+      <Column Name="PORCENTAGEM" DataType="System.String"/>
+      <Column Name="SUB_TOTOTAL" DataType="System.String"/>
+      <Column Name="RETENCAO_IR" DataType="System.String"/>
+      <Column Name="ADIANTAMENTO" DataType="System.String"/>
+      <Column Name="VALOR_PAGAR" DataType="System.String"/>
+    </BusinessObjectDataSource>
+    <BusinessObjectDataSource Name="LstFundoResGesAlug" ReferenceName="LstFundoResGesAlug" DataType="System.Collections.Generic.List`1[[DottiWebAPI.DTOs.RelatorioCalcDTO, DottiWebAPI, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]" Enabled="true">
+      <Column Name="CGERENCIAL" DataType="System.String"/>
+      <Column Name="DESC_CONTA_GERENCIAL" DataType="System.String"/>
+      <Column Name="VALOR_CIVEL" DataType="System.String"/>
+      <Column Name="VALOR_CRIME" DataType="System.String"/>
+      <Column Name="VALOR_FAMILIA" DataType="System.String"/>
+      <Column Name="VALOR_ADMINISTRATIVO" DataType="System.String"/>
+      <Column Name="VALOR_REPASSE" DataType="System.String"/>
+      <Column Name="VALOR_TOTAL" DataType="System.String"/>
+      <Column Name="PORCENTAGEM" DataType="System.String"/>
+      <Column Name="SUB_TOTOTAL" DataType="System.String"/>
+      <Column Name="RETENCAO_IR" DataType="System.String"/>
+      <Column Name="ADIANTAMENTO" DataType="System.String"/>
+      <Column Name="VALOR_PAGAR" DataType="System.String"/>
+    </BusinessObjectDataSource>
+    <BusinessObjectDataSource Name="LstValoresDistribuir" ReferenceName="LstValoresDistribuir" DataType="System.Collections.Generic.List`1[[DottiWebAPI.DTOs.RelatorioCalcDTO, DottiWebAPI, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]" Enabled="true">
+      <Column Name="CGERENCIAL" DataType="System.String"/>
+      <Column Name="DESC_CONTA_GERENCIAL" DataType="System.String"/>
+      <Column Name="VALOR_CIVEL" DataType="System.String"/>
+      <Column Name="VALOR_CRIME" DataType="System.String"/>
+      <Column Name="VALOR_FAMILIA" DataType="System.String"/>
+      <Column Name="VALOR_ADMINISTRATIVO" DataType="System.String"/>
+      <Column Name="VALOR_REPASSE" DataType="System.String"/>
+      <Column Name="VALOR_TOTAL" DataType="System.String"/>
+      <Column Name="PORCENTAGEM" DataType="System.String"/>
+      <Column Name="SUB_TOTOTAL" DataType="System.String"/>
+      <Column Name="RETENCAO_IR" DataType="System.String"/>
+      <Column Name="ADIANTAMENTO" DataType="System.String"/>
+      <Column Name="VALOR_PAGAR" DataType="System.String"/>
+    </BusinessObjectDataSource>
+    <BusinessObjectDataSource Name="LstValoresPagar" ReferenceName="LstValoresPagar" DataType="System.Collections.Generic.List`1[[DottiWebAPI.DTOs.RelatorioCalcDTO, DottiWebAPI, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]" Enabled="true">
+      <Column Name="CGERENCIAL" DataType="System.String"/>
+      <Column Name="DESC_CONTA_GERENCIAL" DataType="System.String"/>
+      <Column Name="VALOR_CIVEL" DataType="System.String"/>
+      <Column Name="VALOR_CRIME" DataType="System.String"/>
+      <Column Name="VALOR_FAMILIA" DataType="System.String"/>
+      <Column Name="VALOR_ADMINISTRATIVO" DataType="System.String"/>
+      <Column Name="VALOR_REPASSE" DataType="System.String"/>
+      <Column Name="VALOR_TOTAL" DataType="System.String"/>
+      <Column Name="PORCENTAGEM" DataType="System.String"/>
+      <Column Name="SUB_TOTOTAL" DataType="System.String"/>
+      <Column Name="RETENCAO_IR" DataType="System.String"/>
+      <Column Name="ADIANTAMENTO" DataType="System.String"/>
+      <Column Name="VALOR_PAGAR" DataType="System.String"/>
+    </BusinessObjectDataSource>
+    <BusinessObjectDataSource Name="LstValoresDistSocio" ReferenceName="LstValoresDistSocio" DataType="System.Collections.Generic.List`1[[DottiWebAPI.DTOs.RelatorioCalcDTO, DottiWebAPI, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]" Enabled="true">
+      <Column Name="CGERENCIAL" DataType="System.String"/>
+      <Column Name="DESC_CONTA_GERENCIAL" DataType="System.String"/>
+      <Column Name="VALOR_CIVEL" DataType="System.String"/>
+      <Column Name="VALOR_CRIME" DataType="System.String"/>
+      <Column Name="VALOR_FAMILIA" DataType="System.String"/>
+      <Column Name="VALOR_ADMINISTRATIVO" DataType="System.String"/>
+      <Column Name="VALOR_REPASSE" DataType="System.String"/>
+      <Column Name="VALOR_TOTAL" DataType="System.String"/>
+      <Column Name="PORCENTAGEM" DataType="System.String"/>
+      <Column Name="SUB_TOTOTAL" DataType="System.String"/>
+      <Column Name="RETENCAO_IR" DataType="System.String"/>
+      <Column Name="ADIANTAMENTO" DataType="System.String"/>
+      <Column Name="VALOR_PAGAR" DataType="System.String"/>
+    </BusinessObjectDataSource>
+    <Relation Name="LstSocios_PARTICIPACAO" ParentDataSource="null" ChildDataSource="null" ParentColumns="CODSOCIO" ChildColumns="CODSOCIO" Enabled="true"/>
+    <Relation Name="LstSocios_LstPartic2" ParentDataSource="null" ChildDataSource="null" ParentColumns="CODSOCIO" ChildColumns="CODSOCIO" Enabled="true"/>
+    <Parameter Name="Socio" DataType="System.String" AsString="ROSARITA DOTTI"/>
+    <Parameter Name="Periodo" DataType="System.String" AsString="03/2026"/>
+    <Parameter Name="CIVEL" DataType="System.String" AsString="CÍVEL"/>
+    <Parameter Name="CRIME" DataType="System.String" AsString="CRIME"/>
+    <Parameter Name="FAMILIA" DataType="System.String" AsString="FAMÍLIA"/>
+    <Parameter Name="ADMINISTRATIVO" DataType="System.String" AsString="ADMINISTRATIVO"/>
+    <Parameter Name="REPASSE" DataType="System.String" AsString="REPASSE"/>
+    <Parameter Name="PORCENTBRUTO" DataType="System.String" AsString="% REC. BRUTA"/>
+    <Parameter Name="TOTAL" DataType="System.String" AsString="TOTAL"/>
+    <Parameter Name="SUBTOTAL" DataType="System.String" AsString=""/>
+    <Parameter Name="RETENCAOIR" DataType="System.String" AsString=""/>
+    <Parameter Name="ADIANTAMENTOS" DataType="System.String" AsString=""/>
+    <Parameter Name="VALORAPAGAR" DataType="System.String" AsString=""/>
+  </Dictionary>
+  <ReportPage Name="Page2" Landscape="true" PaperWidth="297" PaperHeight="210" RawPaperSize="9" TopMargin="5" BottomMargin="5" Watermark.Font="Arial, 60pt">
+    <PageHeaderBand Name="PageHeader2" Width="1047.06" Height="75.6" Fill.Color="2, 70, 56">
+      <TextObject Name="Text18" Left="343.98" Top="13.45" Width="359.1" Height="28.35" Text="Mapa de Distribuição Lucros" HorzAlign="Center" VertAlign="Center" Font="Arial, 14pt, style=Bold" TextFill.Color="White"/>
+      <PictureObject Name="Picture2" Left="37.8" Top="5" Width="179.55" Height="66.15" ImageFormat="Png" Image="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"/>
+      <TextObject Name="Text20" Left="954.45" Top="9.45" Width="85.05" Height="18.9" Text="[Periodo]" HorzAlign="Center" VertAlign="Center" Font="Arial, 11.25pt, style=Bold" TextFill.Color="White"/>
+      <TextObject Name="Text30" Left="5" Top="37.8" Width="1039.5" Height="37.8" Text="[Socio]" HorzAlign="Center" VertAlign="Center" Font="Arial, 12pt, style=Bold" TextFill.Color="White"/>
+    </PageHeaderBand>
+    <DataBand Name="Data3" Top="120.01" Width="1047.06" Height="18.9" FirstRowStartsNewPage="true" KeepChild="true" DataSource="LstRelatorio" KeepTogether="true" KeepDetail="true">
+      <TableObject Name="Table2" Width="1045.86" Height="18.9">
+        <TableColumn Name="Column10" Width="248.48"/>
+        <TableColumn Name="Column11" Width="125.61"/>
+        <TableColumn Name="Column12" Width="116.17"/>
+        <TableColumn Name="Column17" Width="122.46"/>
+        <TableColumn Name="Column16" Width="122.46"/>
+        <TableColumn Name="Column15" Width="113.01"/>
+        <TableColumn Name="Column14" Width="103.56"/>
+        <TableColumn Name="Column13" Width="94.11"/>
+        <TableRow Name="Row10">
+          <TableCell Name="Cell32" Border.Lines="All" Border.LeftLine.Color="White" Border.TopLine.Color="White" Border.RightLine.Color="White" Border.BottomLine.Color="133, 113, 77" Fill.Color="133, 113, 77" Text="[LstRelatorio.DESC_CONTA_GERENCIAL]" AutoShrink="FontSize" VertAlign="Center" Font="Arial, 8pt, style=Bold" TextFill.Color="White"/>
+          <TableCell Name="Cell33" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstRelatorio.VALOR_CIVEL]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell34" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstRelatorio.VALOR_CRIME]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell39" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstRelatorio.VALOR_FAMILIA]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell38" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstRelatorio.VALOR_ADMINISTRATIVO]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell37" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstRelatorio.VALOR_REPASSE]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell36" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstRelatorio.VALOR_TOTAL]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell35" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstRelatorio.PORCENTAGEM]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+        </TableRow>
+      </TableObject>
+      <DataHeaderBand Name="DataHeader1" Top="78.91" Width="1047.06" Height="37.8">
+        <TableObject Name="Table3" Left="0.55" Top="18.9" Width="1044.85" Height="18.9" Border.Lines="All" Border.Color="2, 70, 56">
+          <TableColumn Name="Column18" Width="248.35"/>
+          <TableColumn Name="Column19" Width="125.49"/>
+          <TableColumn Name="Column20" Width="116.04"/>
+          <TableColumn Name="Column21" Width="122.33"/>
+          <TableColumn Name="Column22" Width="122.33"/>
+          <TableColumn Name="Column23" Width="112.89"/>
+          <TableColumn Name="Column24" Width="103.43"/>
+          <TableColumn Name="Column25" Width="93.99"/>
+          <TableRow Name="Row11">
+            <TableCell Name="Cell40" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="CÁLCULO PARA DISTRIBUIÇÃO" AutoShrink="FontSize" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell41" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="[CIVEL]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell42" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="[CRIME]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell43" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="[FAMILIA]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell44" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="[ADMINISTRATIVO]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell45" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="[REPASSE]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell46" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="[TOTAL]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell47" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="[PORCENTBRUTO]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+          </TableRow>
+        </TableObject>
+      </DataHeaderBand>
+    </DataBand>
+    <DataBand Name="Data1" Top="142.22" Width="1047.06" Height="18.9" DataSource="LstFundoResGesAlug">
+      <TableObject Name="Table5" Width="1045.86" Height="18.9" PrintOnParent="true">
+        <TableColumn Name="Column34" Width="248.48"/>
+        <TableColumn Name="Column35" Width="125.61"/>
+        <TableColumn Name="Column36" Width="116.17"/>
+        <TableColumn Name="Column37" Width="122.46"/>
+        <TableColumn Name="Column38" Width="122.46"/>
+        <TableColumn Name="Column39" Width="113.01"/>
+        <TableColumn Name="Column40" Width="103.56"/>
+        <TableColumn Name="Column41" Width="94.11"/>
+        <TableRow Name="Row13">
+          <TableCell Name="Cell56" Border.Lines="All" Border.LeftLine.Color="White" Border.TopLine.Color="White" Border.RightLine.Color="White" Border.BottomLine.Color="133, 113, 77" Fill.Color="133, 113, 77" Text="[LstFundoResGesAlug.DESC_CONTA_GERENCIAL]" AutoShrink="FontSize" VertAlign="Center" Font="Arial, 8pt, style=Bold" TextFill.Color="White"/>
+          <TableCell Name="Cell57" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstFundoResGesAlug.VALOR_CIVEL]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell58" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstFundoResGesAlug.VALOR_CRIME]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell59" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstFundoResGesAlug.VALOR_FAMILIA]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell60" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstFundoResGesAlug.VALOR_ADMINISTRATIVO]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell61" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstFundoResGesAlug.VALOR_REPASSE]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell62" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstFundoResGesAlug.VALOR_TOTAL]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell63" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstFundoResGesAlug.PORCENTAGEM]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+        </TableRow>
+      </TableObject>
+    </DataBand>
+    <DataBand Name="Data2" Top="205.53" Width="1047.06" Height="18.9" DataSource="LstValoresDistribuir">
+      <TableObject Name="Table8" Width="1046.85" Height="18.9" PrintOnParent="true">
+        <TableColumn Name="Column58" Width="248.6"/>
+        <TableColumn Name="Column59" Width="125.74"/>
+        <TableColumn Name="Column60" Width="116.29"/>
+        <TableColumn Name="Column61" Width="122.58"/>
+        <TableColumn Name="Column62" Width="122.58"/>
+        <TableColumn Name="Column63" Width="113.14"/>
+        <TableColumn Name="Column64" Width="103.68"/>
+        <TableColumn Name="Column65" Width="94.24"/>
+        <TableRow Name="Row16">
+          <TableCell Name="Cell80" Border.Lines="All" Border.LeftLine.Color="White" Border.TopLine.Color="White" Border.RightLine.Color="White" Border.BottomLine.Color="133, 113, 77" Fill.Color="133, 113, 77" Text="[LstValoresDistribuir.DESC_CONTA_GERENCIAL]" AutoShrink="FontSize" VertAlign="Center" Font="Arial, 8pt, style=Bold" TextFill.Color="White"/>
+          <TableCell Name="Cell81" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstValoresDistribuir.VALOR_CIVEL]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell82" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstValoresDistribuir.VALOR_CRIME]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell83" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstValoresDistribuir.VALOR_FAMILIA]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell84" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstValoresDistribuir.VALOR_ADMINISTRATIVO]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell85" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstValoresDistribuir.VALOR_REPASSE]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell86" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstValoresDistribuir.VALOR_TOTAL]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell87" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstValoresDistribuir.PORCENTAGEM]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+        </TableRow>
+      </TableObject>
+      <DataHeaderBand Name="DataHeader3" Top="164.42" Width="1047.06" Height="37.8">
+        <TableObject Name="Table7" Left="1" Top="18.9" Width="1045.86" Height="18.9" Border.Lines="All" Border.Color="2, 70, 56">
+          <TableColumn Name="Column50" Width="248.48"/>
+          <TableColumn Name="Column51" Width="125.61"/>
+          <TableColumn Name="Column52" Width="116.17"/>
+          <TableColumn Name="Column53" Width="122.46"/>
+          <TableColumn Name="Column54" Width="122.46"/>
+          <TableColumn Name="Column55" Width="113.01"/>
+          <TableColumn Name="Column56" Width="103.56"/>
+          <TableColumn Name="Column57" Width="94.11"/>
+          <TableRow Name="Row15">
+            <TableCell Name="Cell72" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="DISTRIBUIÇÃO GERAL" AutoShrink="FontSize" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell73" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="[CIVEL]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell74" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="[CRIME]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell75" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="[FAMILIA]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell76" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="[ADMINISTRATIVO]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell77" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="[REPASSE]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell78" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="[TOTAL]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell79" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="%" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+          </TableRow>
+        </TableObject>
+      </DataHeaderBand>
+    </DataBand>
+    <DataBand Name="Data4" Top="268.84" Width="1047.06" Height="18.9" DataSource="LstValoresDistSocio">
+      <TableObject Name="Table9" Width="1046.85" Height="18.9" PrintOnParent="true">
+        <TableColumn Name="Column66" Width="248.6"/>
+        <TableColumn Name="Column67" Width="125.74"/>
+        <TableColumn Name="Column68" Width="116.29"/>
+        <TableColumn Name="Column69" Width="122.58"/>
+        <TableColumn Name="Column70" Width="122.58"/>
+        <TableColumn Name="Column71" Width="113.14"/>
+        <TableColumn Name="Column72" Width="103.68"/>
+        <TableColumn Name="Column73" Width="94.24"/>
+        <TableRow Name="Row17">
+          <TableCell Name="Cell88" Border.Lines="All" Border.LeftLine.Color="White" Border.TopLine.Color="White" Border.RightLine.Color="White" Border.BottomLine.Color="133, 113, 77" Fill.Color="133, 113, 77" Text="[LstValoresDistSocio.DESC_CONTA_GERENCIAL]" AutoShrink="FontSize" VertAlign="Center" Font="Arial, 8pt, style=Bold" TextFill.Color="White"/>
+          <TableCell Name="Cell89" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstValoresDistSocio.VALOR_CIVEL]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell90" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstValoresDistSocio.VALOR_CRIME]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell91" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstValoresDistSocio.VALOR_FAMILIA]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell92" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstValoresDistSocio.VALOR_ADMINISTRATIVO]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell93" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstValoresDistSocio.VALOR_REPASSE]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell94" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstValoresDistSocio.VALOR_TOTAL]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell95" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstValoresDistSocio.PORCENTAGEM]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+        </TableRow>
+      </TableObject>
+      <DataHeaderBand Name="DataHeader4" Top="227.73" Width="1047.06" Height="37.8">
+        <TableObject Name="Table10" Left="1" Top="18.9" Width="1045.86" Height="18.9" Border.Lines="All" Border.Color="2, 70, 56" PrintOnParent="true">
+          <TableColumn Name="Column74" Width="248.48"/>
+          <TableColumn Name="Column75" Width="125.61"/>
+          <TableColumn Name="Column76" Width="116.17"/>
+          <TableColumn Name="Column77" Width="122.46"/>
+          <TableColumn Name="Column78" Width="122.46"/>
+          <TableColumn Name="Column79" Width="113.01"/>
+          <TableColumn Name="Column80" Width="103.56"/>
+          <TableColumn Name="Column81" Width="94.11"/>
+          <TableRow Name="Row18">
+            <TableCell Name="Cell96" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="DISTRIBUIÇÃO INDIVIDUAL" AutoShrink="FontSize" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell97" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="[CIVEL]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell98" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="[CRIME]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell99" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="[FAMILIA]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell100" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="[ADMINISTRATIVO]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell101" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="[REPASSE]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell102" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="[TOTAL]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell103" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="%" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+          </TableRow>
+        </TableObject>
+      </DataHeaderBand>
+    </DataBand>
+    <DataBand Name="Data5" Top="369.95" Width="1047.06" Height="37.8" DataSource="LstValoresPagar">
+      <TableObject Name="Table12" Width="859.43" Height="18.9" PrintOnParent="true" AdjustSpannedCellsWidth="true">
+        <TableColumn Name="Column90" Width="250.35"/>
+        <TableColumn Name="Column91" Width="127.49"/>
+        <TableColumn Name="Column92" Width="118.04"/>
+        <TableColumn Name="Column93" Width="124.33"/>
+        <TableColumn Name="Column94" Width="124.33"/>
+        <TableColumn Name="Column95" Width="114.89"/>
+        <TableRow Name="Row20">
+          <TableCell Name="Cell112" Border.Lines="All" Border.LeftLine.Color="White" Border.TopLine.Color="White" Border.RightLine.Color="White" Border.BottomLine.Color="133, 113, 77" Fill.Color="133, 113, 77" Text="[LstValoresPagar.DESC_CONTA_GERENCIAL]" AutoShrink="FontSize" VertAlign="Center" Font="Arial, 8pt, style=Bold" TextFill.Color="White"/>
+          <TableCell Name="Cell113" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstValoresPagar.SUB_TOTOTAL]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell114" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstValoresPagar.RETENCAO_IR]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell115" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstValoresPagar.PORCENTAGEM]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell116" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstValoresPagar.ADIANTAMENTO]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+          <TableCell Name="Cell117" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="133, 113, 77" Text="[LstValoresPagar.VALOR_PAGAR]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
+        </TableRow>
+      </TableObject>
+      <DataHeaderBand Name="DataHeader5" Top="291.05" Width="1047.06" Height="75.6">
+        <TableObject Name="Table11" Left="1" Top="56.7" Width="858.41" Height="18.9" Border.Lines="All" Border.Color="2, 70, 56" PrintOnParent="true">
+          <TableColumn Name="Column82" Width="250.18"/>
+          <TableColumn Name="Column83" Width="127.32"/>
+          <TableColumn Name="Column84" Width="117.87"/>
+          <TableColumn Name="Column85" Width="124.16"/>
+          <TableColumn Name="Column86" Width="124.16"/>
+          <TableColumn Name="Column89" Width="114.72"/>
+          <TableRow Name="Row19">
+            <TableCell Name="Cell104" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="CÁLCULO VALOR A RECEBER" AutoShrink="FontSize" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell105" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="SUB-TOTAL" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell106" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="RETENÇÃO IR" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell107" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="% RETENÇÃO" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell108" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="ADIANTAMENTOS" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+            <TableCell Name="Cell111" Border.ShadowColor="133, 113, 77" Border.Lines="All" Border.Color="White" Fill.Color="2, 70, 56" Text="TOTAL A RECEBER" HorzAlign="Center" VertAlign="Center" Font="Arial, 8.25pt, style=Bold" TextFill.Color="White"/>
+          </TableRow>
+        </TableObject>
+      </DataHeaderBand>
+    </DataBand>
+    <PageFooterBand Name="PageFooter2" Top="411.06" Width="1047.06" Height="37.8" Fill.Color="2, 70, 56">
+      <TextObject Name="Text35" Left="907.2" Top="9.45" Width="132.3" Height="18.9" Text="Página [Page] de [TotalPages#]" HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold" TextFill.Color="White"/>
+    </PageFooterBand>
+  </ReportPage>
+</Report>

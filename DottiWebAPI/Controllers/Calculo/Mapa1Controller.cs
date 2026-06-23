@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.CodeAnalysis.VisualBasic.Syntax;
 using MySqlX.XDevAPI.Common;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Net.WebSockets;
 using System.Text.RegularExpressions;
@@ -966,9 +967,23 @@ namespace DottiWebAPI.Controllers
 
 
                 // Calculo aba Totalizado
-                var relatorioFiltrado = RelatorioDistFundoComum
-                    .Where(x => x.CODGRUPO != "7" && x.CODGRUPO != "8")
-                    .Concat(RelatorioDistNucleos.Where(x => x.CODGRUPO != "7" && x.CODGRUPO != "8"))
+
+                //guarda o item total dos grupos fundo e nucleos
+                var tot = RelatorioDistFundoComum.Where(x => x.CODGRUPO == "0");
+
+                var RelatorioDistFundoComumOrdenado = new List<RelatorioDistMapa1>();
+                RelatorioDistFundoComumOrdenado.AddRange(RelatorioDistFundoComum);
+                RelatorioDistFundoComumOrdenado.Remove(tot.FirstOrDefault());
+                RelatorioDistFundoComumOrdenado.AddRange(RelatorioDistGest.Where(x => x.CODGRUPO != "0"));
+                var ordenado = new List<RelatorioDistMapa1>();
+                ordenado = RelatorioDistFundoComumOrdenado.OrderBy(x => x.SOCIO).ToList();
+                RelatorioDistFundoComumOrdenado.Clear();
+                RelatorioDistFundoComumOrdenado.Add(tot.FirstOrDefault());
+                RelatorioDistFundoComumOrdenado.AddRange(ordenado);
+
+
+                var relatorioFiltrado = RelatorioDistFundoComumOrdenado
+                    .Concat(RelatorioDistNucleos)
                     .GroupBy(x => x.CODSOCIO)
                     .Select(g =>
                     {

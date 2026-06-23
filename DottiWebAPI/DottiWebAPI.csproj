@@ -61,6 +61,9 @@
     <None Update="Report\MapaIndReportBkp.frx">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Report\MapaIndReportV2.frx">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Report\SociosReport.frx">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

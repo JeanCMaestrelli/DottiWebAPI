@@ -76,6 +76,7 @@
         public string? NUCLEO { get; set; }
         public decimal VALOR { get; set; }
         public string? VALORFORMAT { get; set; }
+        public int STEP { get; set; }
         public decimal PORCENT { get; set; }
         public string? PORCENTF { get; set; }
         public string? ORIGEM { get; set; }
@@ -105,6 +106,7 @@
         public string? NUCLEO { get; set; }
         public decimal VALOR { get; set; }
         public string? VALORFORMAT { get; set; }
+        public int STEP { get; set; }
         public decimal PORCENT { get; set; }
         public string? PORCENTF { get; set; }
 

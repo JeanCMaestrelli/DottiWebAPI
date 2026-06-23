@@ -1861,6 +1861,39 @@ namespace DottiWebAPI.Repository.Login
                     auxCalculoMapa.totalizadorImpostosCCusto = totalizadorImpostosCCusto;
 
 
+                    var TotalGeralImpostos = totalizadorImpostos.Sum(x => x.TOTAIS);
+
+                    totais = new Mapa1TotaisDTO
+                    {
+                        CODMAPA1 = auxCalculoMapa.CodNovoMapa,
+                        CGERENCIAL = "2.5",
+                        TOTAIS = TotalGeralImpostos
+                    };
+
+                    var TotalGeralImpostosCC = new List<Mapa1CentroCustoDTO>();
+
+                    foreach (var centros in auxCalculoMapa.CentrosCusto)
+                    {
+                        var valorGeralImpostoCC = totalizadorImpostosCCusto.Where(x => x.CODNUCLEO == centros.CODNUCLEO).Sum(x => x.VALOR);
+
+                        var porcent = Decimal.Round((valorGeralImpostoCC * 100) / TotalGeralImpostos, 14);
+
+                        var calculo = new Mapa1CentroCustoDTO
+                        {
+                            CODMAPA1 = auxCalculoMapa.CodNovoMapa,
+                            CGERENCIAL = "2.5",
+                            CODNUCLEO = centros.CODNUCLEO,
+                            NUCLEO = centros.NUCLEO ?? "SEM DESCRIÇÃO",
+                            VALOR = valorGeralImpostoCC,
+                            PORCENT = porcent
+                        };
+
+                        TotalGeralImpostosCC.Add(calculo);
+                    }
+
+                    res = connection.Execute(auxCalculoMapa.insertTotais, totais);
+                    res = connection.Execute(auxCalculo.insertCcusto, TotalGeralImpostosCC);
+
 
                     return new ResponseDtoWithData<Mapa1CentroCustoDTO>
                     {
@@ -2682,6 +2715,7 @@ namespace DottiWebAPI.Repository.Login
                         CSOCIOS.CODSOCIO,
                         CSOCIOS.NOME,
                         CSOCIOSPARTICIPACAO.CODPART,
+                        CSOCIOSPARTICIPACAO.STEP,
                         CSOCIOSPARTICIPACAO.PORCENTAGEM,
                         CGRUPOS.CODGRUPO,
                         CGRUPOS.GRUPO,
@@ -2703,9 +2737,9 @@ namespace DottiWebAPI.Repository.Login
                         (@CODMAPA1, @CODSOCIO, @CODGRUPO, @PORCENTAGEM, @TOTAIS);";
 
                     var insertDistCC = @"INSERT INTO MAPA1DISTCCUSTO 
-                        (CODMAPA1, CODSOCIO,CODNUCLEO,NUCLEO,PORCENT, VALOR)
+                        (CODMAPA1, CODSOCIO,CODNUCLEO,NUCLEO,STEP,PORCENT, VALOR)
                         VALUES 
-                        (@CODMAPA1, @CODSOCIO, @CODNUCLEO,@NUCLEO, @PORCENT, @VALOR);";
+                        (@CODMAPA1, @CODSOCIO, @CODNUCLEO,@NUCLEO, @STEP,@PORCENT, @VALOR);";
 
                     var Dist = new List<Mapa1DistDTO>();
                     var DistCCusto = new List<Mapa1DistCCDTO>();
@@ -2735,6 +2769,7 @@ namespace DottiWebAPI.Repository.Login
                                 CODSOCIO = socios.CODSOCIO,
                                 CODNUCLEO = Convert.ToInt16(centros.CODNUCLEO),
                                 NUCLEO = centros.NUCLEO ?? "SEM DESCRIÇÃO",
+                                STEP = socios.STEP,
                                 PORCENT = socios.PORCENTAGEM,
                                 VALOR = (resDistSocio * (socios.PORCENTAGEM / 100)),
                             };
@@ -2779,6 +2814,7 @@ namespace DottiWebAPI.Repository.Login
                         CSOCIOS.CODSOCIO,
                         CSOCIOS.NOME,
                         CSOCIOSPARTICIPACAO.CODPART,
+                        CSOCIOSPARTICIPACAO.STEP,
                         CSOCIOSPARTICIPACAO.PORCENTAGEM,
                         CGRUPOS.CODGRUPO,
                         CGRUPOS.GRUPO,
@@ -2800,9 +2836,9 @@ namespace DottiWebAPI.Repository.Login
                         (@CODMAPA2, @CODSOCIO, @CODGRUPO, @PORCENTAGEM, @TOTAIS);";
 
                     var insertDistCC = @"INSERT INTO MAPA2DISTCCUSTO 
-                        (CODMAPA2, CODSOCIO,CODNUCLEO,NUCLEO,PORCENT, VALOR)
+                        (CODMAPA2, CODSOCIO,CODNUCLEO,NUCLEO,STEP,PORCENT, VALOR)
                         VALUES 
-                        (@CODMAPA2, @CODSOCIO, @CODNUCLEO,@NUCLEO, @PORCENT, @VALOR);";
+                        (@CODMAPA2, @CODSOCIO, @CODNUCLEO,@NUCLEO,@STEP, @PORCENT, @VALOR);";
 
 
                     var DistSociosNucleos = new List<Mapa2DistDTO>();
@@ -2838,6 +2874,7 @@ namespace DottiWebAPI.Repository.Login
                                     CODSOCIO = socios.CODSOCIO,
                                     CODNUCLEO = Convert.ToInt16(SocioNucleo.CODNUCLEO),
                                     NUCLEO = SocioNucleo.NUCLEO ?? "SEM DESCRIÇÃO",
+                                    STEP = SocioNucleo.STEP,
                                     PORCENT = SocioNucleo.PORCENTAGEM,
                                     VALOR = ((TotalDistribuirNucleo == null ? 0 : TotalDistribuirNucleo.VALOR) * (SocioNucleo.PORCENTAGEM / 100)),
                                 };
@@ -2852,6 +2889,7 @@ namespace DottiWebAPI.Repository.Login
                                     CODSOCIO = socios.CODSOCIO,
                                     CODNUCLEO = Convert.ToInt16(centros.CODNUCLEO),
                                     NUCLEO = centros.NUCLEO ?? "SEM DESCRIÇÃO",
+                                    STEP = 0,
                                     PORCENT = 0,
                                     VALOR = 0,
                                 };

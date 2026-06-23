@@ -39,6 +39,7 @@ namespace DottiWebAPI.Repository.Login
                             {
                                 CODSOCIO = Socios.CODSOCIO,
                                 CODGRUPO = part.CODGRUPO,
+                                STEP = part.STEP,
                                 PORCENTAGEM = part.PORCENTAGEM.Replace(",", "."),
                                 CODNUCLEO = part.CODNUCLEO,
                                 DATAINICIO = datainicio,
@@ -47,10 +48,10 @@ namespace DottiWebAPI.Repository.Login
                                 DTCRIACAO = DateTime.Now,
                             };
                             var qryinsert = "insert into CSOCIOSPARTICIPACAO " +
-                                "(CODSOCIO,CODGRUPO,PORCENTAGEM,CODNUCLEO,DATAINICIO,DATAFIM," +
+                                "(CODSOCIO,CODGRUPO,STEP,PORCENTAGEM,CODNUCLEO,DATAINICIO,DATAFIM," +
                                 "CODUSUARIOCAD,DTCRIACAO) " +
                                 "values " +
-                                "(@CODSOCIO,@CODGRUPO,@PORCENTAGEM,@CODNUCLEO,@DATAINICIO,@DATAFIM," +
+                                "(@CODSOCIO,@CODGRUPO,@STEP,@PORCENTAGEM,@CODNUCLEO,@DATAINICIO,@DATAFIM," +
                                 "@CODUSUARIOCAD,@DTCRIACAO); " +
                                 "SELECT SCOPE_IDENTITY() AS CODPART;";
 
@@ -58,10 +59,10 @@ namespace DottiWebAPI.Repository.Login
 
 
                             qryinsert = "insert into HSOCIOSPARTICIPACAO " +
-                                "(TIPO, CODPART,CODSOCIO,CODGRUPO,PORCENTAGEM,CODNUCLEO,DATAINICIO,DATAFIM," +
+                                "(TIPO, CODPART,CODSOCIO,CODGRUPO,STEP,PORCENTAGEM,CODNUCLEO,DATAINICIO,DATAFIM," +
                                 "CODUSUARIOCAD,DTCRIACAO) " +
                                 "values " +
-                                $"('I','{newCodPart}',@CODSOCIO,@CODGRUPO,@PORCENTAGEM,@CODNUCLEO,@DATAINICIO,@DATAFIM," +
+                                $"('I','{newCodPart}',@CODSOCIO,@CODGRUPO,@STEP,@PORCENTAGEM,@CODNUCLEO,@DATAINICIO,@DATAFIM," +
                                 "@CODUSUARIOCAD,@DTCRIACAO)";
                             connection.Execute(qryinsert, data);
                         }
@@ -100,6 +101,7 @@ namespace DottiWebAPI.Repository.Login
                                 CODPART = part.CODPART,
                                 CODSOCIO = part.CODSOCIO,
                                 CODGRUPO = part.CODGRUPO,
+                                STEP = part.STEP,
                                 PORCENTAGEM = part.PORCENTAGEM.Replace(",", "."),
                                 CODNUCLEO = part.CODNUCLEO,
                                 DATAINICIO = datainicio,
@@ -108,7 +110,7 @@ namespace DottiWebAPI.Repository.Login
                                 DTALTERACAO = DateTime.Now
                             };
                             var qryupdate = "update CSOCIOSPARTICIPACAO set " +
-                                "CODGRUPO = @CODGRUPO,PORCENTAGEM = @PORCENTAGEM,CODNUCLEO = @CODNUCLEO," +
+                                "CODGRUPO = @CODGRUPO,STEP = @STEP,PORCENTAGEM = @PORCENTAGEM,CODNUCLEO = @CODNUCLEO," +
                                 "DATAINICIO = @DATAINICIO,DATAFIM = @DATAFIM," +
                                 "CODUSUARIOALT = @CODUSUARIOALT,DTALTERACAO = @DTALTERACAO " +
                                 "where " +
@@ -121,6 +123,7 @@ namespace DottiWebAPI.Repository.Login
                                 CODPART = part.CODPART,
                                 CODSOCIO = part.CODSOCIO,
                                 CODGRUPO = part.CODGRUPO,
+                                STEP = part.STEP,
                                 PORCENTAGEM = part.PORCENTAGEM.Replace(",", "."),
                                 CODNUCLEO = part.CODNUCLEO,
                                 DATAINICIO = datainicio,
@@ -132,10 +135,10 @@ namespace DottiWebAPI.Repository.Login
                             };
 
                             qryupdate = "insert into HSOCIOSPARTICIPACAO " +
-                                "(TIPO, CODPART,CODSOCIO,CODGRUPO,PORCENTAGEM,CODNUCLEO,DATAINICIO,DATAFIM," +
+                                "(TIPO, CODPART,CODSOCIO,CODGRUPO,STEP,PORCENTAGEM,CODNUCLEO,DATAINICIO,DATAFIM," +
                                 "CODUSUARIOCAD,DTCRIACAO,CODUSUARIOALT,DTALTERACAO) " +
                                 "values " +
-                                $"('A',@CODPART,@CODSOCIO,@CODGRUPO,@PORCENTAGEM,@CODNUCLEO,@DATAINICIO,@DATAFIM," +
+                                $"('A',@CODPART,@CODSOCIO,@CODGRUPO,@STEP,@PORCENTAGEM,@CODNUCLEO,@DATAINICIO,@DATAFIM," +
                                 "@CODUSUARIOCAD,@DTCRIACAO,@CODUSUARIOALT,@DTALTERACAO)";
                             connection.Execute(qryupdate, data3);
                         }
@@ -323,6 +326,7 @@ namespace DottiWebAPI.Repository.Login
                         "CSP.CODSOCIO," +
                         "CSP.CODGRUPO," +
                         "CGRUPOS.GRUPO," +
+                        "CSP.STEP," +
                         "FORMAT(CSP.PORCENTAGEM, 'N7', 'pt-BR') AS PORCENTAGEM," +
                         "CSP.CODNUCLEO," +
                         "CNUCLEOS.NUCLEO," +
@@ -422,6 +426,7 @@ namespace DottiWebAPI.Repository.Login
                         "CSP.CODSOCIO," +
                         "CSP.CODGRUPO," +
                         "CGRUPOS.GRUPO," +
+                        "CSP.STEP," +
                         "FORMAT(CSP.PORCENTAGEM, 'N', 'pt-BR') AS PORCENTAGEM," +
                         "CSP.CODNUCLEO," +
                         "CNUCLEOS.NUCLEO," +

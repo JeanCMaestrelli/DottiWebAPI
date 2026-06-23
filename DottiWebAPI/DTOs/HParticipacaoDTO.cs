@@ -6,6 +6,7 @@
         public int CODPART { get; set; }
         public int CODSOCIO { get; set; }
         public string? GRUPO { get; set; }
+        public int STEP { get; set; }
         public string? PORCENTAGEM { get; set; }
         public string? NUCLEO { get; set; }
         public string? DATAINICIO { get; set; }

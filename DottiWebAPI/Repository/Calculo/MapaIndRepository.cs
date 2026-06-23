@@ -86,11 +86,20 @@ namespace DottiWebAPI.Repository.Login
             {
                 try
                 {
+                    //string query = @"
+                    //    SELECT D.CODMAPA2 as CODMAPA,S.CODSOCIO, S.NOME, FORMAT(M.DTINICIAL, 'MM/yyyy') AS PERIODO
+                    //    FROM CSOCIOS S
+                    //    JOIN MAPA2DIST D ON S.CODSOCIO = D.CODSOCIO
+                    //    JOIN MAPA1 M ON D.CODMAPA2 = M.CODIGO
+                    //    WHERE S.ATIVO = 1 AND M.FECHADO = 1 AND M.ESCOLHIDO = 1 AND 
+                    //    M.DTINICIAL >= @dataInicial AND M.DTFINAL < @dataFinal AND S.CODSOCIO in @Codigos 
+                    //    ORDER BY S.CODSOCIO, M.DTINICIAL;
+                    //";
                     string query = @"
-                        SELECT D.CODMAPA2 as CODMAPA,S.CODSOCIO, S.NOME, FORMAT(M.DTINICIAL, 'MM/yyyy') AS PERIODO
+                        SELECT D.CODMAPA1 as CODMAPA,S.CODSOCIO, S.NOME, FORMAT(M.DTINICIAL, 'MM/yyyy') AS PERIODO
                         FROM CSOCIOS S
-                        JOIN MAPA2DIST D ON S.CODSOCIO = D.CODSOCIO
-                        JOIN MAPA1 M ON D.CODMAPA2 = M.CODIGO
+                        JOIN MAPA1DIST D ON S.CODSOCIO = D.CODSOCIO
+                        JOIN MAPA1 M ON D.CODMAPA1 = M.CODIGO
                         WHERE S.ATIVO = 1 AND M.FECHADO = 1 AND M.ESCOLHIDO = 1 AND 
                         M.DTINICIAL >= @dataInicial AND M.DTFINAL < @dataFinal AND S.CODSOCIO in @Codigos 
                         ORDER BY S.CODSOCIO, M.DTINICIAL;
@@ -329,6 +338,7 @@ namespace DottiWebAPI.Repository.Login
                                 CODNUCLEO,
                                 NUCLEO,
                                 VALOR,
+                                STEP,
                                 PORCENT,
                                 FORMAT(VALOR, 'N', 'pt-BR') AS VALORFORMAT,
                                 FORMAT(PORCENT, 'N', 'pt-BR') AS PORCENTF
@@ -346,6 +356,7 @@ namespace DottiWebAPI.Repository.Login
                                 CODNUCLEO,
                                 NUCLEO,
                                 VALOR,
+                                STEP,
                                 PORCENT,
                                 FORMAT(VALOR, 'N', 'pt-BR') AS VALORFORMAT,
                                 FORMAT(PORCENT, 'N', 'pt-BR') AS PORCENTF
@@ -363,21 +374,22 @@ namespace DottiWebAPI.Repository.Login
                                 CODNUCLEO,
                                 NUCLEO,
                                 SUM(VALOR) AS VALOR,
+                                STEP,
                                 SUM(PORCENT) AS PORCENT,
                                 FORMAT(SUM(VALOR), 'N', 'pt-BR') AS VALORFORMAT,
                                 FORMAT(SUM(PORCENT), 'N', 'pt-BR') AS PORCENTF
                               FROM (
-                                SELECT CODSOCIO, CODNUCLEO, NUCLEO, VALOR, PORCENT
+                                SELECT CODSOCIO, CODNUCLEO, NUCLEO, VALOR, NULL AS STEP,PORCENT
                                 FROM MAPA1DISTCCUSTO
                                 WHERE CODMAPA1 = {codigo} AND CODSOCIO = {codsocio}
 
                                 UNION ALL
 
-                                SELECT CODSOCIO, CODNUCLEO, NUCLEO, VALOR, PORCENT
+                                SELECT CODSOCIO, CODNUCLEO, NUCLEO, VALOR, NULL AS STEP,PORCENT
                                 FROM MAPA2DISTCCUSTO
                                 WHERE CODMAPA2 = {codigo} AND CODSOCIO = {codsocio}
                               ) AS COMBINADO
-                              GROUP BY CODSOCIO, CODNUCLEO, NUCLEO
+                              GROUP BY CODSOCIO, CODNUCLEO, NUCLEO, STEP
                             ) AS RESULTADO
 
                             ORDER BY 
