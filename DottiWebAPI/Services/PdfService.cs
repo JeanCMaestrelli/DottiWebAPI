@@ -305,32 +305,49 @@ namespace DottiWebAPI.Services
 
                         LinhaCalculo.CGERENCIAL = item.CGERENCIAL;
                         LinhaCalculo.DESC_CONTA_GERENCIAL = item.DESCRICAO;
-                        LinhaCalculo.VALOR_TOTAL = item.VALORFORMAT;
 
-                        if (item.CGERENCIAL == "2.5" || item.CGERENCIAL == "3" || item.CGERENCIAL == "4" || item.CGERENCIAL == "5")
+                        if (item.CGERENCIAL == "1.2" || item.CGERENCIAL == "2.5" || item.CGERENCIAL == "4")
+                            LinhaCalculo.VALOR_TOTAL = item.VALORFORMAT == "" ? "-" : "-" + item.VALORFORMAT;
+                        else
+                            LinhaCalculo.VALOR_TOTAL = item.VALORFORMAT;
+
+
+
+                        if (item.CGERENCIAL == "2.5"  || item.CGERENCIAL == "4")
+                            LinhaCalculo.PORCENTAGEM = "-"+((item.TOTAIS * 100) / receitabruta).ToString("N2", new CultureInfo("pt-BR"));
+                        else if (item.CGERENCIAL == "3" || item.CGERENCIAL == "5")
                             LinhaCalculo.PORCENTAGEM = ((item.TOTAIS * 100) / receitabruta).ToString("N2", new CultureInfo("pt-BR"));
-
+                        
                         foreach (var itemcc in Mapa1.Data.FirstOrDefault()?.CENTROSCUSTO.Where(x => x.CGERENCIAL == item.CGERENCIAL))
                         {
+                            if (item.CGERENCIAL == "1.2" || item.CGERENCIAL == "2.5" || item.CGERENCIAL == "4")
+                            {
+                                itemcc.VALORFORMAT = itemcc.VALORFORMAT == "" ? "-" : "-" + itemcc.VALORFORMAT;
+                            }
+                            else
+                            {
+                                itemcc.VALORFORMAT = itemcc.VALORFORMAT == "" ? "-" : itemcc.VALORFORMAT;
+                            }
+
                             switch (itemcc.CODNUCLEO)
                             {
                                 case "1"://CIVEL
-                                    LinhaCalculo.VALOR_CIVEL = itemcc.VALORFORMAT == "" ? "-" : itemcc.VALORFORMAT;
+                                    LinhaCalculo.VALOR_CIVEL = itemcc.VALORFORMAT;
                                     break;
 
                                 case "2"://CRIME
-                                    LinhaCalculo.VALOR_CRIME = itemcc.VALORFORMAT == "" ? "-" : itemcc.VALORFORMAT;
+                                    LinhaCalculo.VALOR_CRIME = itemcc.VALORFORMAT;
                                     break;
 
                                 case "3"://FAMILIA
-                                    LinhaCalculo.VALOR_FAMILIA = itemcc.VALORFORMAT == "" ? "-" : itemcc.VALORFORMAT;
+                                    LinhaCalculo.VALOR_FAMILIA = itemcc.VALORFORMAT;
                                     break;
 
                                 case "4"://ADMINISTRATIVO
-                                    LinhaCalculo.VALOR_ADMINISTRATIVO = itemcc.VALORFORMAT == "" ? "-" : itemcc.VALORFORMAT;
+                                    LinhaCalculo.VALOR_ADMINISTRATIVO = itemcc.VALORFORMAT;
                                     break;
                                 case "13"://itemcc
-                                    LinhaCalculo.VALOR_REPASSE = itemcc.VALORFORMAT == "" ? "-" : itemcc.VALORFORMAT;
+                                    LinhaCalculo.VALOR_REPASSE = itemcc.VALORFORMAT;
                                     break;
                                 default:
                                     LinhaCalculo.VALOR_CIVEL = "-";
@@ -468,7 +485,7 @@ namespace DottiWebAPI.Services
                     var Adiant = new List<AdiantamentosDTO>();
 
                     var M = Mapa1.Data.FirstOrDefault().MAPA1;
-                    string TotalAdiantamento = "";
+                    decimal TotalAdiantamento = 0;
                     if (TotaisdistSocios.FirstOrDefault().ADIANTAMENTO == 1)
                     {
                         Adiant = Helper.DLookup<AdiantamentosDTO>($@"SELECT 
@@ -488,11 +505,12 @@ namespace DottiWebAPI.Services
 
                         if (Adiant.Count() > 0)
                         {
-                            foreach (var v in TotaisdistSocios.Where(x => x.ORIGEM == "TOTAL"))
-                            {
-                                v.TOTAIS = v.TOTAIS - Adiant.Sum(x => x.VALORD);
-                                TotalAdiantamento = v.TOTAIS.ToString("N2", new CultureInfo("pt-BR")) + "*";
-                            }
+                            TotalAdiantamento = Adiant.Sum(x => x.VALORD);
+                            //foreach (var v in TotaisdistSocios.Where(x => x.ORIGEM == "TOTAL"))
+                            //{
+                            //    v.TOTAIS = v.TOTAIS - Adiant.Sum(x => x.VALORD);
+                            //    TotalAdiantamento = v.TOTAIS.ToString("N2", new CultureInfo("pt-BR"));
+                            //}
                         }
                     }
 
@@ -501,14 +519,13 @@ namespace DottiWebAPI.Services
 
                     var ValoresDistSocio = new List<RelatorioCalcDTO>();
                     LinhaCalculo = new RelatorioCalcDTO();
-                    //var LinhaStepCalculo = new RelatorioCalcDTO();
+                    var LinhaStepCalculo = new RelatorioCalcDTO();
                     int SocioGestao = 0;
 
                     foreach (var item in TotaisdistSocios)
                     {
                         LinhaCalculo.DESC_CONTA_GERENCIAL = item.GRUPO;
                         LinhaCalculo.VALOR_TOTAL = item.VALORFORMAT;
-                        
                         LinhaCalculo.PORCENTAGEM = item.PORCENTF == "0,00" ? "-" : item.PORCENTF;
 
                         if(item.GRUPO == "GESTÃO")
@@ -519,25 +536,30 @@ namespace DottiWebAPI.Services
                         foreach (var itemcc in TotaisdistSociosCC.Where(x => x.ORIGEM == item.ORIGEM))
                         {
 
+                            LinhaStepCalculo.VALOR_TOTAL = "-";
                             switch (itemcc.CODNUCLEO)
                             {
                                 case 1://CIVEL
-                                    LinhaCalculo.VALOR_CIVEL = itemcc.VALORFORMAT == "" ? "-" : itemcc.VALORFORMAT;
+                                    LinhaCalculo.VALOR_CIVEL = itemcc.VALORFORMAT == "" || itemcc.VALORFORMAT == "0,00" ? "-" : itemcc.VALORFORMAT;
+                                    LinhaStepCalculo.VALOR_CIVEL = itemcc.STEP == 0 ? "-" : itemcc.STEP.ToString();
                                     break;
 
                                 case 2://CRIME
-                                    LinhaCalculo.VALOR_CRIME = itemcc.VALORFORMAT == "" ? "-" : itemcc.VALORFORMAT;
+                                    LinhaCalculo.VALOR_CRIME = itemcc.VALORFORMAT == "" || itemcc.VALORFORMAT == "0,00" ? "-" : itemcc.VALORFORMAT;
+                                    LinhaStepCalculo.VALOR_CRIME = itemcc.STEP == 0 ? "-" : itemcc.STEP.ToString();
                                     break;
 
                                 case 3://FAMILIA
-                                    LinhaCalculo.VALOR_FAMILIA = itemcc.VALORFORMAT == "" ? "-" : itemcc.VALORFORMAT;
+                                    LinhaCalculo.VALOR_FAMILIA = itemcc.VALORFORMAT == "" || itemcc.VALORFORMAT == "0,00" ? "-" : itemcc.VALORFORMAT;
+                                    LinhaStepCalculo.VALOR_FAMILIA = itemcc.STEP == 0 ? "-" : itemcc.STEP.ToString();
                                     break;
 
                                 case 4://ADMINISTRATIVO
-                                    LinhaCalculo.VALOR_ADMINISTRATIVO = itemcc.VALORFORMAT == "" ? "-" : itemcc.VALORFORMAT;
+                                    LinhaCalculo.VALOR_ADMINISTRATIVO = itemcc.VALORFORMAT == "" || itemcc.VALORFORMAT == "0,00" ? "-" : itemcc.VALORFORMAT;
+                                    LinhaStepCalculo.VALOR_ADMINISTRATIVO = itemcc.STEP == 0 ? "-" : itemcc.STEP.ToString();
                                     break;
                                 case 13://itemcc
-                                    LinhaCalculo.VALOR_REPASSE = itemcc.VALORFORMAT == "" ? "-" : itemcc.VALORFORMAT;
+                                    LinhaCalculo.VALOR_REPASSE = itemcc.VALORFORMAT == "" || itemcc.VALORFORMAT == "0,00" ? "-" : itemcc.VALORFORMAT;
                                     break;
                                 default:
                                     LinhaCalculo.VALOR_CIVEL = "-";
@@ -550,8 +572,16 @@ namespace DottiWebAPI.Services
 
                         }
 
+                        if (item.ORIGEM != "TOTAL")
+                        {
+                            LinhaStepCalculo.DESC_CONTA_GERENCIAL = $"STEP {item.GRUPO}";
+                            ValoresDistSocio.Add(LinhaStepCalculo);
+                        }
+
+
                         ValoresDistSocio.Add(LinhaCalculo); 
                         LinhaCalculo = new RelatorioCalcDTO();
+                        LinhaStepCalculo = new RelatorioCalcDTO();
                     }
 
 
@@ -564,6 +594,7 @@ namespace DottiWebAPI.Services
 
                     LinhaCalculo.DESC_CONTA_GERENCIAL = TotaisdistSocios.FirstOrDefault().NOME;
                     LinhaCalculo.SUB_TOTOTAL = SubTotalReceber.ToString("N2", new CultureInfo("pt-BR"));
+                    LinhaCalculo.ADIANTAMENTO = TotalAdiantamento == 0 ? "-" : "-"+TotalAdiantamento.ToString("N2", new CultureInfo("pt-BR"));
 
                     var lstPercentualImpostoRenda = Helper.DLookup<ProvisoesDTO>
                     ($"SELECT * FROM CPROVISOESVALORES WHERE VALOR <= {SubTotalReceber.ToString(CultureInfo.InvariantCulture)}");
@@ -584,14 +615,14 @@ namespace DottiWebAPI.Services
                             }
                         }
 
-                        LinhaCalculo.RETENCAO_IR = (SubTotalReceber * (percentIR / 100)).ToString("N2", new CultureInfo("pt-BR"));
+                        LinhaCalculo.RETENCAO_IR = "-" + (SubTotalReceber * (percentIR / 100)).ToString("N2", new CultureInfo("pt-BR"));
                         //PORCENTAGEM DA RETENÇÃO
-                        LinhaCalculo.PORCENTAGEM = percentIR.ToString("N2", new CultureInfo("pt-BR"));
-                        LinhaCalculo.VALOR_PAGAR = (SubTotalReceber - (SubTotalReceber * (percentIR / 100))).ToString("N2", new CultureInfo("pt-BR"));
+                        LinhaCalculo.PORCENTAGEM = "-" + percentIR.ToString("N2", new CultureInfo("pt-BR"));
+                        LinhaCalculo.VALOR_PAGAR = ( (SubTotalReceber - TotalAdiantamento) - ( SubTotalReceber * (percentIR / 100) ) ).ToString("N2", new CultureInfo("pt-BR"));
                     }
                     else
                     {
-                        LinhaCalculo.VALOR_PAGAR = SubTotalReceber.ToString("N2", new CultureInfo("pt-BR"));
+                        LinhaCalculo.VALOR_PAGAR = (SubTotalReceber - TotalAdiantamento).ToString("N2", new CultureInfo("pt-BR"));
                     }
 
 
