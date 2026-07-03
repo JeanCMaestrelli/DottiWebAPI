@@ -74,7 +74,7 @@ namespace DottiWebAPI.Repository.Login
 
         }
 
-        public ResponseDto SetarContaCalculo(int ID, bool setar)
+        public async Task<ResponseDto> SetarContaCalculo(int ID, bool setar)
         {
             using (var connectionSQL = _context.CreateConnection())
             {
@@ -88,7 +88,40 @@ namespace DottiWebAPI.Repository.Login
                         EXCLUIRCALCULO = setar
                     };
 
-                    var res = connectionSQL.Execute(query, param);
+                    var res = await connectionSQL.ExecuteAsync(query, param);
+
+                    return new ResponseDto
+                    {
+                        IsOk = true,
+                    };
+                }
+                catch (Exception ex)
+                {
+                    return new ResponseDto
+                    {
+                        IsOk = false,
+                        Error = ex.Message,
+                    };
+                }
+                finally
+                {
+                    connectionSQL.Close();
+                    connectionSQL.Dispose();
+                }
+            }
+        }
+
+
+        public async Task<ResponseDto> SetarContaCalculoList(List<CPagarExlcuirDTO> exlcuirDTOs)
+        {
+            using (var connectionSQL = _context.CreateConnection())
+            {
+                try
+                {
+                    var query = @"UPDATE HCPAGAR SET EXCLUIRCALCULO = @excluircalculo 
+                            WHERE ID = @id";
+
+                    var res = await connectionSQL.ExecuteAsync(query, exlcuirDTOs);
 
                     return new ResponseDto
                     {

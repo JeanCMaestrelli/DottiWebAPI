@@ -43,6 +43,12 @@
     <None Update="Report\bkp\SociosReport - Copia.frx">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Report\GeralReportHori.frx">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="Report\GeralReportVert.frx">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Report\MapaGeralIndReport.frx">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

@@ -85,8 +85,15 @@ namespace DottiWebAPI.Controllers
 
                 byte[] ByteReport;
                 var webreport = new WebReport();
-                var arquivoReport = Path.Combine(".\\Report", "MapaGeralReport.frx");
-                var arquivoPDF = $"MapaGeralReport_{DateTime.Now:HHmmssfff}.pdf";
+
+                var tipoReport = "";
+                if(request.RetratoPaisagem == "Retrato")
+                    tipoReport = "GeralReportVert.frx";
+                else
+                    tipoReport = "GeralReportHori.frx";
+
+                var arquivoReport = Path.Combine(".\\Report", tipoReport);
+                var arquivoPDF = $"GeralReport_{DateTime.Now:HHmmssfff}.pdf";
 
                 webreport.Report.Load(arquivoReport);
                 webreport.Report.SetParameterValue("ImagemMapa", filePath);
@@ -704,12 +711,12 @@ namespace DottiWebAPI.Controllers
                 var TotaisSeparadosCgerencial = Mapa1.Data.FirstOrDefault()?.TOTAIS.ToList();
                 var CCustoSeparadosNucleo = Mapa1.Data.FirstOrDefault()?.CENTROSCUSTO.GroupBy(x => x.CODNUCLEO).ToList();
 
-                var TotaisDistFundoComum = Mapa1.Data.FirstOrDefault()?.DISTRIB.Where(x => x.CODGRUPO != 9).ToList();
+                var TotaisDistFundoComum = Mapa1.Data.FirstOrDefault()?.DISTRIB.Where(x => x.CODGRUPO != 9).OrderBy(x => x.CODSOCIO).ToList();
                 var TotaisDistFundoComumCC = Mapa1.Data.FirstOrDefault()?.DISTRIBCC.GroupBy(x => x.CODNUCLEO).ToList();
 
                 var TotaisDistGestao = Mapa1.Data.FirstOrDefault()?.DISTRIB.Where(x => x.CODGRUPO == 9).ToList();
 
-                var TotaisDistNucleos = Mapa1.Data.FirstOrDefault()?.DISTRIB2.ToList();
+                var TotaisDistNucleos = Mapa1.Data.FirstOrDefault()?.DISTRIB2.OrderBy(x => x.CODSOCIO).ToList();
                 var TotaisDistNucleosCC = Mapa1.Data.FirstOrDefault()?.DISTRIB2CC.GroupBy(x => x.CODNUCLEO).ToList();
 
                 var Nucleos = Mapa1.Data.FirstOrDefault()?.CENTROSCUSTO.GroupBy(x => x.CODNUCLEO)
@@ -815,6 +822,7 @@ namespace DottiWebAPI.Controllers
                     LinhaRelatDistFundoComum.PARTICF = string.IsNullOrEmpty(t.PORCENTF) || t.PORCENTF == "0,00" ? "" : t.PORCENTF;
                     LinhaRelatDistFundoComum.VALORFORMAT = t.VALORFORMAT;
                     LinhaRelatDistFundoComum.VALOR = Decimal.Round(t.TOTAIS,2);
+                    LinhaRelatDistFundoComum.ADIANTAMENTO = t.ADIANTAMENTO;
 
                     foreach (var cc in TotaisDistFundoComumCC)
                     {
@@ -878,7 +886,7 @@ namespace DottiWebAPI.Controllers
                     LinhaRelatDistGest.PARTICF = string.IsNullOrEmpty(t.PORCENTF) || t.PORCENTF == "0,00" ? "" : t.PORCENTF;
                     LinhaRelatDistGest.VALORFORMAT = t.VALORFORMAT;
                     LinhaRelatDistGest.VALOR = Decimal.Round(t.TOTAIS, 2);
-
+                    LinhaRelatDistGest.ADIANTAMENTO = t.ADIANTAMENTO;
                     /*foreach (var cc in TotaisdistSociosCC)
                     {
                         var LinhaCC = new RelatorioDistCentrosCustoDTO();
@@ -932,6 +940,7 @@ namespace DottiWebAPI.Controllers
                     LinhaRelatDistNucleos.VALORFORMAT = t.VALORFORMAT;
                     LinhaRelatDistNucleos.VALOR = Decimal.Round(t.TOTAIS, 2);
                     LinhaRelatDistNucleos.PARTICF = string.IsNullOrEmpty(t.PORCENTF) || t.PORCENTF == "0,00" ? "" : t.PORCENTF;
+                    LinhaRelatDistNucleos.ADIANTAMENTO = t.ADIANTAMENTO;
 
                     foreach (var cc in TotaisDistNucleosCC)
                     {
@@ -974,7 +983,7 @@ namespace DottiWebAPI.Controllers
                 var RelatorioDistFundoComumOrdenado = new List<RelatorioDistMapa1>();
                 RelatorioDistFundoComumOrdenado.AddRange(RelatorioDistFundoComum);
                 RelatorioDistFundoComumOrdenado.Remove(tot.FirstOrDefault());
-                RelatorioDistFundoComumOrdenado.AddRange(RelatorioDistGest.Where(x => x.CODGRUPO != "0"));
+                RelatorioDistFundoComumOrdenado.AddRange(RelatorioDistGest.Where(x => x.CODGRUPO != "0").OrderBy(x => x.SOCIO));
                 var ordenado = new List<RelatorioDistMapa1>();
                 ordenado = RelatorioDistFundoComumOrdenado.OrderBy(x => x.SOCIO).ToList();
                 RelatorioDistFundoComumOrdenado.Clear();
@@ -987,15 +996,39 @@ namespace DottiWebAPI.Controllers
                     .GroupBy(x => x.CODSOCIO)
                     .Select(g =>
                     {
+                        decimal totalValorAdiant = 0;
+                        decimal valorIR = 0;
+                        decimal percentIR = 0;
+
                         var valorTotal = g.Sum(x => x.VALOR);
+
+                        if(g.Key != "0")
+                        {
+                            percentIR = Helper.BuscarPercentualIR(valorTotal);
+                            if (percentIR > 0)
+                            {
+                                valorIR = (valorTotal * (percentIR / 100));
+                            }
+
+                            if (g.First()?.ADIANTAMENTO == 1)
+                            {
+                                totalValorAdiant = Helper.BuscarAdiantamentos(g.Key, Mapa1.Data?.FirstOrDefault()?.MAPA1.DTINICIAL, Mapa1.Data?.FirstOrDefault()?.MAPA1.DTFINAL);
+                            }
+                        }
+
                         return new RelatorioDistMapa1
                         {
                             CODSOCIO = g.Key,
                             GRUPO = g.First()?.GRUPO,
                             CODGRUPO = g.First()?.CODGRUPO,
+                            ADIANTAMENTO = g.First()?.ADIANTAMENTO,
                             SOCIO = g.First()?.CODGRUPO == "0" ? "TOTAIS" : g.FirstOrDefault()?.SOCIO,
                             VALOR = valorTotal,
-                            VALORFORMAT = valorTotal.ToString("N2", new CultureInfo("pt-BR"))
+                            VALORFORMAT = valorTotal.ToString("N2", new CultureInfo("pt-BR")),
+                            RETENCAOIR = valorIR.ToString("N2", new CultureInfo("pt-BR")),
+                            VALORADIANT = totalValorAdiant.ToString("N2", new CultureInfo("pt-BR")),
+                            TOTALCOMADIANT = (valorTotal - totalValorAdiant).ToString("N2", new CultureInfo("pt-BR")),
+                            VALORPAGAR = (valorTotal - totalValorAdiant - valorIR).ToString("N2", new CultureInfo("pt-BR")),
                         };
                     })
                     .ToList();

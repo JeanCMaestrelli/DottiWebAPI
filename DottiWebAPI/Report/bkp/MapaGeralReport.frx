@@ -1,11 +1,11 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" ReportInfo.Created="05/03/2025 17:28:25" ReportInfo.Modified="06/18/2026 22:57:10" ReportInfo.CreatorVersion="2025.2.0.0">
+<Report ScriptLanguage="CSharp" ReportInfo.Created="05/03/2025 17:28:25" ReportInfo.Modified="07/03/2026 02:08:09" ReportInfo.CreatorVersion="2025.2.0.0">
   <Dictionary>
     <Relation Name="LstSocios_PARTICIPACAO" ParentDataSource="null" ChildDataSource="null" ParentColumns="CODSOCIO" ChildColumns="CODSOCIO" Enabled="true"/>
     <Relation Name="LstSocios_LstPartic2" ParentDataSource="null" ChildDataSource="null" ParentColumns="CODSOCIO" ChildColumns="CODSOCIO" Enabled="true"/>
     <Parameter Name="ImagemMapa" DataType="System.String" AsString=".\Report\relatorio.png"/>
-    <Parameter Name="Socio" DataType="System.String" AsString="RECEITA ANUAL"/>
-    <Parameter Name="Periodo" DataType="System.String" AsString="02/2026"/>
+    <Parameter Name="Socio" DataType="System.String" AsString="TOTALIZADO"/>
+    <Parameter Name="Periodo" DataType="System.String" AsString="05/2026"/>
   </Dictionary>
   <ReportPage Name="Page4" Landscape="true" PaperWidth="297" PaperHeight="210" RawPaperSize="9" LeftMargin="5" TopMargin="5" RightMargin="5" BottomMargin="5" Watermark.Font="Arial, 60pt">
     <PageHeaderBand Name="PageHeader4" Width="1084.86" Height="76.6" Fill.Color="2, 70, 56">
@@ -25,10 +25,10 @@
       <TextObject Name="Text61" Left="-9450" Top="-9450" Width="94.5" Height="18.9" Text="ImagemMapa" Font="Arial, 10pt"/>
       <TextObject Name="Text62" Left="-9450" Top="-9450" Width="94.5" Height="18.9" Text="ImagemMapa" Font="Arial, 10pt"/>
     </PageHeaderBand>
-    <DataBand Name="Data7" Top="82.23" Width="1084.86" Height="633.15">
-      <PictureObject Name="ImagemMapa" Left="4" Top="9.45" Width="1077.3" Height="623.7" CanGrow="true" CanShrink="true" ImageLocation=".\\Report\\relatorio.png" ImageSourceExpression="[ImagemMapa]" ImageAlign="Top_Center"/>
+    <DataBand Name="Data7" Top="79.8" Width="1084.86" Height="623.7">
+      <PictureObject Name="ImagemMapa" Left="4" Top="9.45" Width="1077.3" Height="604.8" CanShrink="true" ImageLocation=".\\Report\\relatorio.png" ImageSourceExpression="[ImagemMapa]" SizeMode="Normal" ImageAlign="Bottom_Left"/>
     </DataBand>
-    <PageFooterBand Name="PageFooter4" Top="721.02" Width="1084.86" Height="37.8" Fill.Color="2, 70, 56">
+    <PageFooterBand Name="PageFooter4" Top="706.7" Width="1084.86" Height="37.8" Fill.Color="2, 70, 56">
       <TextObject Name="Text50" Left="945" Top="9.45" Width="132.3" Height="18.9" Text="Página [Page] de [TotalPages#]" HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold" TextFill.Color="White"/>
     </PageFooterBand>
   </ReportPage>

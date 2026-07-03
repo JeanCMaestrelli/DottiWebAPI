@@ -336,6 +336,7 @@ namespace DottiWebAPI.Repository.Login
                     MAPA1DIST.CODIGO, 
                     MAPA1DIST.CODMAPA1,
                     MAPA1DIST.CODSOCIO,
+                    CSOCIOS.ADIANTAMENTO,
                     CSOCIOS.NOME,
                     MAPA1DIST.CODGRUPO,
                     CGRUPOS.DESCRICAO AS GRUPO,
@@ -365,6 +366,7 @@ namespace DottiWebAPI.Repository.Login
                         PORCENTF = "-",
                         //****** removido o grupo de gestao do calculo .Where(x => x.CODGRUPO != 9) ******
                         //****** grupo de gestao deve ser separado em uma nova aba ******
+                        ADIANTAMENTO = 0,
                         TOTAIS = totdist.Where(x => x.CODGRUPO != 9).Sum(x => x.TOTAIS),
                         VALORFORMAT = totdist.Where(x => x.CODGRUPO != 9).Sum(x => x.TOTAIS).ToString("N2", new CultureInfo("pt-BR"))
                     };
@@ -429,6 +431,7 @@ namespace DottiWebAPI.Repository.Login
                     MAPA2DIST.CODIGO, 
                     MAPA2DIST.CODMAPA2,
                     MAPA2DIST.CODSOCIO,
+                    CSOCIOS.ADIANTAMENTO,
                     CSOCIOS.NOME,
                     MAPA2DIST.CODGRUPO,
                     CGRUPOS.DESCRICAO AS GRUPO,
@@ -456,6 +459,7 @@ namespace DottiWebAPI.Repository.Login
                         NOME = "-",
                         PORCENTAGEM = 0,
                         PORCENTF = "-",
+                        ADIANTAMENTO = 0,
                         TOTAIS = totdist2.Sum(x => x.TOTAIS),
                         VALORFORMAT = totdist2.Sum(x => x.TOTAIS).ToString("N2", new CultureInfo("pt-BR"))
 
@@ -2234,6 +2238,7 @@ namespace DottiWebAPI.Repository.Login
             }
         }
 
+
         //destaca os 13,30% de 11/06/2026 do resultado liquido
         private ResponseDtoWithData<Mapa1CentroCustoDTO> CalcularFundoReservaGestaoAluguel(AuxCalculoMapaDTO auxCalculoMapa)
         {
@@ -2319,7 +2324,8 @@ namespace DottiWebAPI.Repository.Login
             }
         }
 
-        //distribui 13,30% do resultado liquido entre socios de gestao
+
+        //distribui valor destacado do resultado liquido entre socios de gestao
         private ResponseDtoWithData<Mapa1DistCCDTO> CalcularDistribuicaoSociosFundoGestaoAluguel(AuxCalculoMapaDTO auxCalculoMapa)
         {
             using var connection = _context.CreateConnection();
@@ -2327,7 +2333,8 @@ namespace DottiWebAPI.Repository.Login
                 try
                 {
                     //13,30% do resultado liquido
-                    var totFundoGestaoAluguel = auxCalculoMapa.TotalFundoReservaGestaoAluguel; 
+                    //var totFundoGestaoAluguel = auxCalculoMapa.TotalFundoReservaGestaoAluguel; 
+                    var totFundoGestaoAluguel = auxCalculoMapa.TotalResultadoLiquido;
 
                     var lstDistSociosFundoGestaoAluguel = Helper.DLookup<ParticipacaoViewDTO>(
                         @"select 

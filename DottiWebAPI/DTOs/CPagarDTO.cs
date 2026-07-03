@@ -47,4 +47,11 @@ namespace DottiWebAPI.DTOs
         public string? CODUSUARIOCAD { get; set; }
         public string? DTCRIACAO { get; set; }
     }
+
+    public class CPagarExlcuirDTO
+    {
+        public int id { get; set; }// id do registro que será excluído
+        public bool excluircalculo { get; set; }// indica se o registro deve ser excluído do cálculo, true para excluir, false para não excluir
+    }
+
 }

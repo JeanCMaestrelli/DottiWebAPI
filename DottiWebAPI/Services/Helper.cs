@@ -1,5 +1,6 @@
 ﻿using Dapper;
 using DocumentFormat.OpenXml.InkML;
+using DottiWebAPI.DTOs;
 using FastReport.Table;
 using Microsoft.Data.SqlClient;
 using System.Data;
@@ -12,6 +13,49 @@ namespace DottiWebAPI.Services
 {
     public static class Helper
     {
+        public static decimal BuscarAdiantamentos(string codSocio, string dataini, string datafim)
+        {
+            decimal TotalAdiantamento = 0;
+
+            var Adiant = DLookup<AdiantamentosDTO>($@"SELECT 
+                        CODADIANTAMENTO,
+                        CODSOCIO,
+                        MOTIVO,
+                        REPLACE(FORMAT(VALOR, 'N2', 'pt-BR'), 'R$', '') AS VALOR,
+                        VALOR as VALORD,
+                        CONVERT(varchar, DATA, 103) AS DATA,
+                        CODUSUARIOCAD,
+                        CONVERT(varchar, DTCRIACAO, 103) AS DTCRIACAO,
+                        CODUSUARIOALT,
+                        CONVERT(varchar, DTALTERACAO, 103) AS DTALTERACAO
+                    FROM CADIANTAMENTOS
+                    WHERE CODSOCIO = '{codSocio}' AND
+                    (DATA >= '{dataini}' and DATA < '{Convert.ToDateTime(datafim).AddDays(1).ToString("dd/MM/yyyy")}')");
+
+            if (Adiant.Count() > 0)
+            {
+                TotalAdiantamento = Adiant.Sum(x => x.VALORD);
+            }
+
+            return TotalAdiantamento;
+
+        }
+        public static decimal BuscarPercentualIR(decimal valor)
+        {
+            decimal pir = 0;
+
+            var lstPercentualImpostoRenda = DLookup<ProvisoesDTO>
+                        ($"SELECT * FROM CPROVISOESVALORES WHERE VALOR <= {valor.ToString(CultureInfo.InvariantCulture)}");
+            if (lstPercentualImpostoRenda.Count() > 0)
+            {
+                foreach (var item in lstPercentualImpostoRenda)
+                {
+                    pir += Convert.ToDecimal(item.PERCENTUAL, CultureInfo.InvariantCulture);
+                }
+            }
+
+            return pir;
+        }
         public static string Normalizar(string texto)
         {
             if (texto == null) return string.Empty;

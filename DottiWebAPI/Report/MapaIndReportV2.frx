@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" ReportInfo.Created="05/03/2025 17:28:25" ReportInfo.Modified="06/24/2026 02:23:44" ReportInfo.CreatorVersion="2025.1.0.0">
+<Report ScriptLanguage="CSharp" ReportInfo.Created="05/03/2025 17:28:25" ReportInfo.Modified="07/02/2026 12:57:15" ReportInfo.CreatorVersion="2025.2.0.0">
   <ScriptText>using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -187,7 +187,7 @@ namespace FastReport
 }
 </ScriptText>
   <Dictionary>
-    <BusinessObjectDataSource Name="LstRelatorio" ReferenceName="LstRelatorio" DataType="System.Int32" Enabled="true">
+    <BusinessObjectDataSource Name="LstRelatorio" ReferenceName="LstRelatorio" DataType="System.Collections.Generic.List`1[[DottiWebAPI.DTOs.RelatorioCalcDTO, DottiWebAPI, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]" Enabled="true">
       <Column Name="CGERENCIAL" DataType="System.String"/>
       <Column Name="DESC_CONTA_GERENCIAL" DataType="System.String"/>
       <Column Name="VALOR_CIVEL" DataType="System.String"/>
@@ -202,7 +202,7 @@ namespace FastReport
       <Column Name="ADIANTAMENTO" DataType="System.String"/>
       <Column Name="VALOR_PAGAR" DataType="System.String"/>
     </BusinessObjectDataSource>
-    <BusinessObjectDataSource Name="LstFundoResGesAlug" ReferenceName="LstFundoResGesAlug" DataType="System.Int32" Enabled="true">
+    <BusinessObjectDataSource Name="LstFundoResGesAlug" ReferenceName="LstFundoResGesAlug" DataType="System.Collections.Generic.List`1[[DottiWebAPI.DTOs.RelatorioCalcDTO, DottiWebAPI, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]" Enabled="true">
       <Column Name="CGERENCIAL" DataType="System.String"/>
       <Column Name="DESC_CONTA_GERENCIAL" DataType="System.String"/>
       <Column Name="VALOR_CIVEL" DataType="System.String"/>
@@ -217,7 +217,7 @@ namespace FastReport
       <Column Name="ADIANTAMENTO" DataType="System.String"/>
       <Column Name="VALOR_PAGAR" DataType="System.String"/>
     </BusinessObjectDataSource>
-    <BusinessObjectDataSource Name="LstValoresDistribuir" ReferenceName="LstValoresDistribuir" DataType="System.Int32" Enabled="true">
+    <BusinessObjectDataSource Name="LstValoresDistribuir" ReferenceName="LstValoresDistribuir" DataType="System.Collections.Generic.List`1[[DottiWebAPI.DTOs.RelatorioCalcDTO, DottiWebAPI, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]" Enabled="true">
       <Column Name="CGERENCIAL" DataType="System.String"/>
       <Column Name="DESC_CONTA_GERENCIAL" DataType="System.String"/>
       <Column Name="VALOR_CIVEL" DataType="System.String"/>
@@ -232,7 +232,7 @@ namespace FastReport
       <Column Name="ADIANTAMENTO" DataType="System.String"/>
       <Column Name="VALOR_PAGAR" DataType="System.String"/>
     </BusinessObjectDataSource>
-    <BusinessObjectDataSource Name="LstValoresPagar" ReferenceName="LstValoresPagar" DataType="System.Int32" Enabled="true">
+    <BusinessObjectDataSource Name="LstValoresPagar" ReferenceName="LstValoresPagar" DataType="System.Collections.Generic.List`1[[DottiWebAPI.DTOs.RelatorioCalcDTO, DottiWebAPI, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]" Enabled="true">
       <Column Name="CGERENCIAL" DataType="System.String"/>
       <Column Name="DESC_CONTA_GERENCIAL" DataType="System.String"/>
       <Column Name="VALOR_CIVEL" DataType="System.String"/>
@@ -247,7 +247,7 @@ namespace FastReport
       <Column Name="ADIANTAMENTO" DataType="System.String"/>
       <Column Name="VALOR_PAGAR" DataType="System.String"/>
     </BusinessObjectDataSource>
-    <BusinessObjectDataSource Name="LstValoresDistSocio" ReferenceName="LstValoresDistSocio" DataType="System.Int32" Enabled="true">
+    <BusinessObjectDataSource Name="LstValoresDistSocio" ReferenceName="LstValoresDistSocio" DataType="System.Collections.Generic.List`1[[DottiWebAPI.DTOs.RelatorioCalcDTO, DottiWebAPI, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]" Enabled="true">
       <Column Name="CGERENCIAL" DataType="System.String"/>
       <Column Name="DESC_CONTA_GERENCIAL" DataType="System.String"/>
       <Column Name="VALOR_CIVEL" DataType="System.String"/>
@@ -264,7 +264,7 @@ namespace FastReport
     </BusinessObjectDataSource>
     <Relation Name="LstSocios_PARTICIPACAO" ParentDataSource="null" ChildDataSource="null" ParentColumns="CODSOCIO" ChildColumns="CODSOCIO" Enabled="true"/>
     <Relation Name="LstSocios_LstPartic2" ParentDataSource="null" ChildDataSource="null" ParentColumns="CODSOCIO" ChildColumns="CODSOCIO" Enabled="true"/>
-    <Parameter Name="Socio" DataType="System.String" AsString="ROGÉRIA DOTTI"/>
+    <Parameter Name="Socio" DataType="System.String" AsString="ROSARITA DOTTI"/>
     <Parameter Name="Periodo" DataType="System.String" AsString="03/2026"/>
     <Parameter Name="CIVEL" DataType="System.String" AsString="CÍVEL"/>
     <Parameter Name="CRIME" DataType="System.String" AsString="CRIME"/>
@@ -277,7 +277,7 @@ namespace FastReport
     <Parameter Name="RETENCAOIR" DataType="System.String" AsString=""/>
     <Parameter Name="ADIANTAMENTOS" DataType="System.String" AsString=""/>
     <Parameter Name="VALORAPAGAR" DataType="System.String" AsString=""/>
-    <Parameter Name="Gestao" DataType="System.Int32" AsString="0"/>
+    <Parameter Name="Gestao" DataType="System.Int32" AsString="1"/>
   </Dictionary>
   <ReportPage Name="Page2" Landscape="true" PaperWidth="297" PaperHeight="210" RawPaperSize="9" TopMargin="5" BottomMargin="5" Watermark.Font="Arial, 60pt">
     <PageHeaderBand Name="PageHeader2" Width="1047.06" Height="75.6" Fill.Color="2, 70, 56">

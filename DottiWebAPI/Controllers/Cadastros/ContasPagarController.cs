@@ -157,14 +157,36 @@ namespace DottiWebAPI.Controllers
         [HttpGet]
         [Route("SetarContaCalculo")]
         [Authorize]
-        public ActionResult<ResponseDto> SetarContaCalculo(int id, bool setar)
+        public async Task<ActionResult<ResponseDto>> SetarContaCalculo(int id, bool setar)
         {
             if (id == 0)
             {
                 return BadRequest(new { message = "O servidor não conseguiu receber o evento a ser cadastrado." });
             }
 
-            var retorno = _ContasPagar.SetarContaCalculo(id, setar);
+            var retorno = await _ContasPagar.SetarContaCalculo(id, setar);
+
+            if (retorno.IsOk)
+            {
+                return Ok();
+            }
+            else
+            {
+                return BadRequest(new { message = retorno.Error });
+            }
+        }
+
+        [HttpPost]
+        [Route("SetarContaCalculo")]
+        [Authorize]
+        public async Task<ActionResult<ResponseDto>> SetarContaCalculoList([FromBody] List<CPagarExlcuirDTO> exlcuirDTOs)
+        {
+            if (exlcuirDTOs == null || exlcuirDTOs.Count == 0)
+            {
+                return BadRequest(new { message = "O servidor não conseguiu receber o evento a ser cadastrado." });
+            }
+
+            var retorno = await _ContasPagar.SetarContaCalculoList(exlcuirDTOs);
 
             if (retorno.IsOk)
             {

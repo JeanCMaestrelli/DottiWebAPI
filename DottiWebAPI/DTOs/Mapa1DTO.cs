@@ -89,6 +89,7 @@
         public int CODMAPA2 { get; set; }
         public int CODSOCIO { get; set; }
         public string? NOME { get; set; }
+        public int ADIANTAMENTO { get; set; }
         public int CODGRUPO { get; set; }
         public string? GRUPO { get; set; }
         public decimal PORCENTAGEM { get; set; }
@@ -148,7 +149,12 @@
         public string? ORIGEM { get; set; }
         public string? TOTALMAPA { get; set; }
         public string? DESCMAPA { get; set; }
-        public int ADIANTAMENTO { get; set; }
+        public int? ADIANTAMENTO { get; set; }
+        public string? VALORADIANT { get; set; } = "-";
+        public string? TOTALCOMADIANT { get; set; } = "-";
+        public string? RETENCAOIR { get; set; } = "-";
+        public string? VALORPAGAR { get; set; } = "-";
+
         public List<RelatorioDistCentrosCustoDTO>? CENTROSCUSTO { get; set; } = new List<RelatorioDistCentrosCustoDTO>();
 
     }
