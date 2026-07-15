@@ -1,5 +1,4 @@
-﻿
-using ClosedXML.Excel;
+﻿using ClosedXML.Excel;
 using DottiWebAPI.DTOs;
 using DottiWebAPI.Interfaces;
 using DottiWebAPI.Interfaces.Cadastros;
@@ -189,6 +188,26 @@ namespace DottiWebAPI.Controllers
             {
                 return BadRequest(new { message = retorno.Error });
             }
+        }
+
+        [HttpPost]
+        [Route("UpdateContasReceber")]
+        [Authorize]
+        public ActionResult<ResponseDto> UpdateContasReceber([FromBody] CReceberDTO cpagar)
+        {
+            if (cpagar == null || cpagar.ID == 0)
+            {
+                return BadRequest(new { message = "O servidor não conseguiu receber a conta a ser atualizada." });
+            }
+
+            var res = _ContasReceber.UpdateContasReceber(cpagar);
+
+            if (res.IsOk)
+            {
+                return Ok(res);
+            }
+
+            return BadRequest(new { message = res.Error });
         }
     }
 }

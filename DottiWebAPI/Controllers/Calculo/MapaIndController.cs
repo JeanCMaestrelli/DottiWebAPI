@@ -21,13 +21,15 @@ namespace DottiWebAPI.Controllers
         private readonly EmailService _emailService;
         private readonly SociosInterface _socios;
         private readonly PdfService _pdfService;
+        private readonly WhatsappService _whatsappService;
 
-        public MapaIndController(MapaIndInterface CadMapa1Interface, EmailService emailService, SociosInterface socios, PdfService pdfService)
+        public MapaIndController(MapaIndInterface CadMapa1Interface, EmailService emailService, SociosInterface socios, PdfService pdfService, WhatsappService whatsappService)
         {
             _CadMapaInd = CadMapa1Interface;
             _emailService = emailService;
             _socios = socios;
             _pdfService = pdfService;
+            _whatsappService = whatsappService;
         }
 
 
@@ -210,6 +212,427 @@ namespace DottiWebAPI.Controllers
             }
         }
 
+
+        //####################################################### PDF E EMAIL #########################################################
+        [HttpGet]
+        [Route("EnviarEmailRelatorio")]
+        [Authorize]
+        public ActionResult<Mapa1DTO> EnviarEmailRelatorio(int codmapa, int codsocio, string periodo)
+        {
+            var Socios = _socios.GetSocio(codsocio);
+            if (Socios.IsOk)
+            {
+               var email = Socios.Data.FirstOrDefault()?.EMAIL;
+                if (string.IsNullOrEmpty(email))
+                {
+                    return BadRequest(new { message = "Email não cadastrado para o sócio." });
+                }
+            }
+            else
+            {
+                return BadRequest(new { message = Socios.Error });
+            }
+
+
+            var pdfService = _pdfService.gerarArquivoPdfServidor(codmapa, codsocio, Socios.Data.FirstOrDefault()?.NOME.Replace(" ","_"), periodo);
+
+            if (Socios.IsOk && pdfService.IsOk)
+            {
+
+                string? pdf = pdfService.Data.FirstOrDefault();
+
+                string[] atach = pdf != null ? new[] { pdf } : Array.Empty<string>();
+
+                var to = Socios.Data.FirstOrDefault().EMAIL;
+
+                var body = $"Segue em anexo o relatório referente a {periodo}";
+
+                var envio = _emailService.SendEmail("", to, $"Relatório de Distribuição {Socios.Data.FirstOrDefault().NOME} {periodo}", body, atach);
+
+                System.IO.File.Delete(pdf);
+
+                if (envio.IsOk)
+                {
+                    return Ok(new { message = "Email enviado com sucesso!" });
+                }
+                else
+                {
+                    return BadRequest(new { message = envio.Error });
+                }
+            }
+            else
+            {
+                return BadRequest(new { message = Socios.Error + "\n\n" + pdfService.Error });
+            }
+        }
+
+        [HttpGet]
+        [Route("EnviarWhatsappRelatorio")]
+        [Authorize]
+        public ActionResult<Mapa1DTO> EnviarWhatsappRelatorio(int codmapa, int codsocio, string periodo)
+        {
+            string? whats = "";
+            var Socios = _socios.GetSocio(codsocio);
+            if (Socios.IsOk)
+            {
+                whats = Socios.Data.FirstOrDefault()?.WHATSAPP;
+                if(string.IsNullOrEmpty(whats))
+                {
+                    return BadRequest(new { message = "Whatsapp não cadastrado para o sócio." });
+                }
+            }
+            else
+            {
+                return BadRequest(new { message = Socios.Error });
+            }
+
+            var pdfService = _pdfService.gerarArquivoPdfBytes(codmapa, codsocio);
+
+            if(pdfService.IsOk)
+            {
+                var pdf = pdfService.Data.FirstOrDefault();
+                if (pdf == 0)
+                {
+                    return BadRequest(new { message = "Erro ao gerar o PDF." });
+                }
+            }
+            else
+            {
+                return BadRequest(new { message = pdfService.Error });
+            }
+
+            if (Socios.IsOk && pdfService.IsOk)
+            {
+
+                var envioWhatsapp = _whatsappService.EnviarPdfWhatsapp(pdfService.Data.ToList(), whats,
+                    $"Segue relatório referente a {periodo}",
+                    $"RELATORIO_{Socios.Data.FirstOrDefault()?.NOME.Replace(" ","_")}_{periodo}.pdf");
+
+
+                if (envioWhatsapp.IsOk)
+                {
+                    return Ok(new { message = "Whatsapp enviado com sucesso!" });
+                }
+                else
+                {
+                    return BadRequest(new { message = envioWhatsapp.Error });
+                }
+            }
+            else
+            {
+                return BadRequest(new { message = Socios.Error + "\n\n" + pdfService.Error });
+            }
+        }
+
+
+        [HttpGet]
+        [Route("ExportarPdfDistInd")]
+        [Authorize]
+        public ActionResult<Mapa1DTO> ExportarPdfDistInd(int codigo, int codsocio)
+        {
+            try
+            {
+                var Socios = _socios.GetSocio(codsocio);
+                if (!Socios.IsOk)
+                {
+                    return BadRequest(new { message = Socios.Error });
+                }
+
+                var arquivo = _pdfService.gerarArquivoPdfBytes(codigo, codsocio);
+                if(arquivo.IsOk)
+                {
+                    byte[] ByteReport = arquivo.Data.ToArray();
+                    var arquivoPDF = $"RELATORIO_{Socios.Data.FirstOrDefault().NOME.Replace(" ", "_")}_{DateTime.Now:MM-yyyy}.pdf";
+                    return File(ByteReport, "application/pdf", arquivoPDF, true);
+                }
+                else
+                {
+                    return BadRequest(new { message = arquivo.Error });
+                }
+            }
+            catch(Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            finally
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
+
+        }
+
+
+        [HttpPost]
+        [Route("ExportarPdfAgrupado")]
+        [Authorize]
+        public ActionResult<Mapa1DTO> ExportarPdfAgrupado([FromBody] List<PeriodoDTO> socios)
+        {
+
+            try
+            {
+                var arquivo = _pdfService.gerarArquivoPdfBytesAgrupado(socios);
+
+                if(arquivo.IsOk)
+                {
+                    byte[] ByteReport = arquivo.Data.ToArray();
+                    return File(ByteReport, "application/pdf");
+                }
+                else
+                {
+                    return BadRequest(new { message = arquivo.Error });
+                }
+            }
+            catch(Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            finally
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
+        }
+
+
+        //####################################################### IMAGEM #########################################################
+        [HttpPost]
+        [Route("ImprimirMapaInd")]
+        [Authorize]
+        public IActionResult ImprimirMapaInd([FromBody] ImagemRequest request)
+        {
+            if (string.IsNullOrEmpty(request.Imagem))
+                return BadRequest("Imagem não enviada.");
+
+            var filePath = Path.Combine(".\\Report", $"relatorio.png");
+
+            try
+            {
+                var base64Data = Regex.Replace(request.Imagem, @"^data:image\/[a-zA-Z]+;base64,", string.Empty);
+
+                byte[] imageBytes = Convert.FromBase64String(base64Data);
+
+                System.IO.File.WriteAllBytesAsync(filePath, imageBytes);
+                
+                byte[] ByteReport;
+                var webreport = new WebReport();
+                var arquivoReport = Path.Combine(".\\Report", "MapaGeralIndReport.frx");
+                var arquivoPDF = $"MapaGeralIndReport{DateTime.Now:HHmmssfff}.pdf";
+
+                webreport.Report.Load(arquivoReport);
+                webreport.Report.SetParameterValue("ImagemMapa", filePath);
+                webreport.Report.SetParameterValue("Socio", request.Socio);
+                webreport.Report.SetParameterValue("Periodo", request.Periodo);
+
+                webreport.Report.Save(arquivoReport);
+                webreport.Report.Prepare();
+
+                using MemoryStream stream = new MemoryStream();
+                webreport.Report.Export(new PDFSimpleExport(), stream);
+                stream.Flush();
+                ByteReport = stream.ToArray();
+
+                System.IO.File.Delete(filePath);
+
+                return File(ByteReport, "application/pdf", arquivoPDF, true);
+            }
+            catch (Exception ex)
+            {
+                System.IO.File.Delete(filePath);
+                return BadRequest(new {
+                    status = 400,
+                    statusText = "Bad Request",
+                    message = $"Erro ao processar imagem: {ex.Message}"
+                });
+            }
+        }
+
+
+
+
+        //####################################################### LOOKUPS ########################################################
+        [HttpGet]
+        [Route("BuscarPeriodoMapas")]
+        [Authorize]
+        public ActionResult<Mapa1DTO> BuscarPeriodoMapas(string dtinicial, string dtfinal)
+        {
+
+            var Mapa = _CadMapaInd.BuscarPeriodoMapas(dtinicial, dtfinal);
+
+            if (Mapa.IsOk)
+            {
+                return Ok(new { periodos = Mapa.Data });
+            }
+            else
+            {
+                return BadRequest(new { message = Mapa.Error });
+            }
+        }
+
+        
+
+        [HttpPost]
+        [Route("BuscarSociosPeriodos")]
+        [Authorize]
+        public ActionResult<SocioComPeriodosDTO> BuscarSociosPeriodos([FromBody] BuscarSociosMapas request)
+        {
+
+            var Socios = _CadMapaInd.BuscarSociosPeriodos(request);
+
+            if (Socios.IsOk)
+            {
+                return Ok(new { socios = Socios.Data });
+            }
+            else
+            {
+                //return BadRequest(new { message = Socios.Error });
+                return BadRequest();
+            }
+        }
+
+
+
+
+
+        //####################################################### Legados #########################################################
+        [HttpGet]
+        [Route("ExportarPdfDistIndLegado")]
+        [Authorize]
+        public ActionResult<Mapa1DTO> ExportarPdfDistIndLegado(int codigo, int codsocio)
+        {
+            try
+            {
+                var arquivo = _pdfService.gerarArquivoPdfBytesLegado(codigo, codsocio);
+                if (arquivo.IsOk)
+                {
+                    byte[] ByteReport = arquivo.Data.ToArray();
+                    var arquivoPDF = $"MapaIndReport{DateTime.Now:HHmmssfff}.pdf";
+                    return File(ByteReport, "application/pdf", arquivoPDF, true);
+                }
+                else
+                {
+                    return BadRequest(new { message = arquivo.Error });
+                }
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            finally
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
+
+        }
+
+
+        [HttpPost]
+        [Route("BuscarSociosPeriodosLegado")]
+        [Authorize]
+        public ActionResult<SocioComPeriodosDTO> BuscarSociosPeriodosLegado([FromBody] BuscarSociosMapas request)
+        {
+
+            var Socios = _CadMapaInd.BuscarSociosPeriodosLegado(request);
+
+            if (Socios.IsOk)
+            {
+                return Ok(new { socios = Socios.Data });
+            }
+            else
+            {
+                //return BadRequest(new { message = Socios.Error });
+                return BadRequest();
+            }
+        }
+
+        [HttpGet]
+        [Route("BuscarPeriodoMapasLegado")]
+        [Authorize]
+        public ActionResult<Mapa1DTO> BuscarPeriodoMapasLegado(string dtinicial, string dtfinal)
+        {
+
+            var Mapa = _CadMapaInd.BuscarPeriodoMapasLegado(dtinicial, dtfinal);
+
+            if (Mapa.IsOk)
+            {
+                return Ok(new { periodos = Mapa.Data });
+            }
+            else
+            {
+                return BadRequest(new { message = Mapa.Error });
+            }
+        }
+
+        [HttpPost]
+        [Route("ExportarPdfAgrupadoLegado")]
+        [Authorize]
+        public ActionResult<Mapa1DTO> ExportarPdfAgrupadoLegado([FromBody] List<PeriodoDTO> socios)
+        {
+
+            try
+            {
+                var arquivo = _pdfService.gerarArquivoPdfBytesAgrupadoLegado(socios);
+
+                if (arquivo.IsOk)
+                {
+                    byte[] ByteReport = arquivo.Data.ToArray();
+                    return File(ByteReport, "application/pdf");
+                }
+                else
+                {
+                    return BadRequest(new { message = arquivo.Error });
+                }
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            finally
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
+        }
+
+        [HttpGet]
+        [Route("EnviarEmailRelatorioLegado")]
+        [Authorize]
+        public ActionResult<Mapa1DTO> EnviarEmailRelatorioLegado(int codmapa, int codsocio, string periodo)
+        {
+            var Socios = _socios.GetAllSociosLegado();
+            var pdfService = _pdfService.gerarArquivoPdfServidorLegado(codmapa, codsocio);
+
+            if (Socios.IsOk && pdfService.IsOk)
+            {
+
+                string? pdf = pdfService.Data.FirstOrDefault();
+
+                string[] atach = pdf != null ? new[] { pdf } : Array.Empty<string>();
+
+                var to = Socios.Data.Find(x => x.CODSOCIO == codsocio).EMAIL;
+
+                var body = $"Segue em anexo o relatório referente a {periodo}";
+
+                var envio = _emailService.SendEmail("", to, $"Relatório de Distribuição {Socios.Data.Find(x => x.CODSOCIO == codsocio).NOME} {periodo}", body, atach);
+
+                System.IO.File.Delete(pdf);
+
+                if (envio.IsOk)
+                {
+                    return Ok(new { message = "Email enviado com sucesso!" });
+                }
+                else
+                {
+                    return BadRequest(new { message = envio.Error });
+                }
+            }
+            else
+            {
+                return BadRequest(new { message = Socios.Error + "\n\n" + pdfService.Error });
+            }
+        }
+
         [HttpGet]
         [Route("getallMapaIndLegadoView")]
         [Authorize]
@@ -387,345 +810,5 @@ namespace DottiWebAPI.Controllers
                 return BadRequest(new { message = Mapa1.Error });
             }
         }
-
-
-        //####################################################### PDF E EMAIL #########################################################
-        [HttpGet]
-        [Route("EnviarEmailRelatorio")]
-        [Authorize]
-        public ActionResult<Mapa1DTO> EnviarEmailRelatorio(int codmapa, int codsocio, string periodo)
-        {
-            var Socios = _socios.GetAllSocios();
-            var pdfService = _pdfService.gerarArquivoPdfServidor(codmapa, codsocio);
-
-            if (Socios.IsOk && pdfService.IsOk)
-            {
-
-                string? pdf = pdfService.Data.FirstOrDefault();
-
-                string[] atach = pdf != null ? new[] { pdf } : Array.Empty<string>();
-
-                var to = Socios.Data.Find(x => x.CODSOCIO == codsocio).EMAIL;
-
-                var body = $"Segue em anexo o relatório referente a {periodo}";
-
-                var envio = _emailService.SendEmail("", to, $"Relatório de Distribuição {Socios.Data.Find(x => x.CODSOCIO == codsocio).NOME} {periodo}", body, atach);
-
-                System.IO.File.Delete(pdf);
-
-                if (envio.IsOk)
-                {
-                    return Ok(new { message = "Email enviado com sucesso!" });
-                }
-                else
-                {
-                    return BadRequest(new { message = envio.Error });
-                }
-            }
-            else
-            {
-                return BadRequest(new { message = Socios.Error + "\n\n" + pdfService.Error });
-            }
-        }
-
-        [HttpGet]
-        [Route("EnviarEmailRelatorioLegado")]
-        [Authorize]
-        public ActionResult<Mapa1DTO> EnviarEmailRelatorioLegado(int codmapa, int codsocio, string periodo)
-        {
-            var Socios = _socios.GetAllSociosLegado();
-            var pdfService = _pdfService.gerarArquivoPdfServidorLegado(codmapa, codsocio);
-
-            if (Socios.IsOk && pdfService.IsOk)
-            {
-
-                string? pdf = pdfService.Data.FirstOrDefault();
-
-                string[] atach = pdf != null ? new[] { pdf } : Array.Empty<string>();
-
-                var to = Socios.Data.Find(x => x.CODSOCIO == codsocio).EMAIL;
-
-                var body = $"Segue em anexo o relatório referente a {periodo}";
-
-                var envio = _emailService.SendEmail("", to, $"Relatório de Distribuição {Socios.Data.Find(x => x.CODSOCIO == codsocio).NOME} {periodo}", body, atach);
-
-                System.IO.File.Delete(pdf);
-
-                if (envio.IsOk)
-                {
-                    return Ok(new { message = "Email enviado com sucesso!" });
-                }
-                else
-                {
-                    return BadRequest(new { message = envio.Error });
-                }
-            }
-            else
-            {
-                return BadRequest(new { message = Socios.Error + "\n\n" + pdfService.Error });
-            }
-        }
-
-        [HttpGet]
-        [Route("ExportarPdfDistInd")]
-        [Authorize]
-        public ActionResult<Mapa1DTO> ExportarPdfDistInd(int codigo, int codsocio)
-        {
-            try
-            {
-                var arquivo = _pdfService.gerarArquivoPdfBytes(codigo, codsocio);
-
-                if(arquivo.IsOk)
-                {
-                    byte[] ByteReport = arquivo.Data.ToArray();
-                    var arquivoPDF = $"MapaIndReport{DateTime.Now:HHmmssfff}.pdf";
-                    return File(ByteReport, "application/pdf", arquivoPDF, true);
-                }
-                else
-                {
-                    return BadRequest(new { message = arquivo.Error });
-                }
-            }
-            catch(Exception ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            finally
-            {
-                GC.Collect();
-                GC.WaitForPendingFinalizers();
-            }
-
-        }
-
-        [HttpGet]
-        [Route("ExportarPdfDistIndLegado")]
-        [Authorize]
-        public ActionResult<Mapa1DTO> ExportarPdfDistIndLegado(int codigo, int codsocio)
-        {
-            try
-            {
-                var arquivo = _pdfService.gerarArquivoPdfBytesLegado(codigo, codsocio);
-                if (arquivo.IsOk)
-                {
-                    byte[] ByteReport = arquivo.Data.ToArray();
-                    var arquivoPDF = $"MapaIndReport{DateTime.Now:HHmmssfff}.pdf";
-                    return File(ByteReport, "application/pdf", arquivoPDF, true);
-                }
-                else
-                {
-                    return BadRequest(new { message = arquivo.Error });
-                }
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            finally
-            {
-                GC.Collect();
-                GC.WaitForPendingFinalizers();
-            }
-
-        }
-
-
-
-
-        [HttpPost]
-        [Route("ExportarPdfAgrupado")]
-        [Authorize]
-        public ActionResult<Mapa1DTO> ExportarPdfAgrupado([FromBody] List<PeriodoDTO> socios)
-        {
-
-            try
-            {
-                var arquivo = _pdfService.gerarArquivoPdfBytesAgrupado(socios);
-
-                if(arquivo.IsOk)
-                {
-                    byte[] ByteReport = arquivo.Data.ToArray();
-                    return File(ByteReport, "application/pdf");
-                }
-                else
-                {
-                    return BadRequest(new { message = arquivo.Error });
-                }
-            }
-            catch(Exception ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            finally
-            {
-                GC.Collect();
-                GC.WaitForPendingFinalizers();
-            }
-        }
-
-        [HttpPost]
-        [Route("ExportarPdfAgrupadoLegado")]
-        [Authorize]
-        public ActionResult<Mapa1DTO> ExportarPdfAgrupadoLegado([FromBody] List<PeriodoDTO> socios)
-        {
-
-            try
-            {
-                var arquivo = _pdfService.gerarArquivoPdfBytesAgrupadoLegado(socios);
-
-                if (arquivo.IsOk)
-                {
-                    byte[] ByteReport = arquivo.Data.ToArray();
-                    return File(ByteReport, "application/pdf");
-                }
-                else
-                {
-                    return BadRequest(new { message = arquivo.Error });
-                }
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            finally
-            {
-                GC.Collect();
-                GC.WaitForPendingFinalizers();
-            }
-        }
-
-
-
-        //####################################################### IMAGEM #########################################################
-        [HttpPost]
-        [Route("ImprimirMapaInd")]
-        [Authorize]
-        public IActionResult ImprimirMapaInd([FromBody] ImagemRequest request)
-        {
-            if (string.IsNullOrEmpty(request.Imagem))
-                return BadRequest("Imagem não enviada.");
-
-            var filePath = Path.Combine(".\\Report", $"relatorio.png");
-
-            try
-            {
-                var base64Data = Regex.Replace(request.Imagem, @"^data:image\/[a-zA-Z]+;base64,", string.Empty);
-
-                byte[] imageBytes = Convert.FromBase64String(base64Data);
-
-                System.IO.File.WriteAllBytesAsync(filePath, imageBytes);
-                
-                byte[] ByteReport;
-                var webreport = new WebReport();
-                var arquivoReport = Path.Combine(".\\Report", "MapaGeralIndReport.frx");
-                var arquivoPDF = $"MapaGeralIndReport{DateTime.Now:HHmmssfff}.pdf";
-
-                webreport.Report.Load(arquivoReport);
-                webreport.Report.SetParameterValue("ImagemMapa", filePath);
-                webreport.Report.SetParameterValue("Socio", request.Socio);
-                webreport.Report.SetParameterValue("Periodo", request.Periodo);
-
-                webreport.Report.Save(arquivoReport);
-                webreport.Report.Prepare();
-
-                using MemoryStream stream = new MemoryStream();
-                webreport.Report.Export(new PDFSimpleExport(), stream);
-                stream.Flush();
-                ByteReport = stream.ToArray();
-
-                System.IO.File.Delete(filePath);
-
-                return File(ByteReport, "application/pdf", arquivoPDF, true);
-            }
-            catch (Exception ex)
-            {
-                System.IO.File.Delete(filePath);
-                return BadRequest(new {
-                    status = 400,
-                    statusText = "Bad Request",
-                    message = $"Erro ao processar imagem: {ex.Message}"
-                });
-            }
-        }
-
-
-
-
-        //####################################################### LOOKUPS ########################################################
-        [HttpGet]
-        [Route("BuscarPeriodoMapas")]
-        [Authorize]
-        public ActionResult<Mapa1DTO> BuscarPeriodoMapas(string dtinicial, string dtfinal)
-        {
-
-            var Mapa = _CadMapaInd.BuscarPeriodoMapas(dtinicial, dtfinal);
-
-            if (Mapa.IsOk)
-            {
-                return Ok(new { periodos = Mapa.Data });
-            }
-            else
-            {
-                return BadRequest(new { message = Mapa.Error });
-            }
-        }
-
-        [HttpGet]
-        [Route("BuscarPeriodoMapasLegado")]
-        [Authorize]
-        public ActionResult<Mapa1DTO> BuscarPeriodoMapasLegado(string dtinicial, string dtfinal)
-        {
-
-            var Mapa = _CadMapaInd.BuscarPeriodoMapasLegado(dtinicial, dtfinal);
-
-            if (Mapa.IsOk)
-            {
-                return Ok(new { periodos = Mapa.Data });
-            }
-            else
-            {
-                return BadRequest(new { message = Mapa.Error });
-            }
-        }
-
-        [HttpPost]
-        [Route("BuscarSociosPeriodos")]
-        [Authorize]
-        public ActionResult<SocioComPeriodosDTO> BuscarSociosPeriodos([FromBody] BuscarSociosMapas request)
-        {
-
-            var Socios = _CadMapaInd.BuscarSociosPeriodos(request);
-
-            if (Socios.IsOk)
-            {
-                return Ok(new { socios = Socios.Data });
-            }
-            else
-            {
-                //return BadRequest(new { message = Socios.Error });
-                return BadRequest();
-            }
-        }
-
-        [HttpPost]
-        [Route("BuscarSociosPeriodosLegado")]
-        [Authorize]
-        public ActionResult<SocioComPeriodosDTO> BuscarSociosPeriodosLegado([FromBody] BuscarSociosMapas request)
-        {
-
-            var Socios = _CadMapaInd.BuscarSociosPeriodosLegado(request);
-
-            if (Socios.IsOk)
-            {
-                return Ok(new { socios = Socios.Data });
-            }
-            else
-            {
-                //return BadRequest(new { message = Socios.Error });
-                return BadRequest();
-            }
-        }
-
-
     }
 }

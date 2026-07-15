@@ -175,7 +175,7 @@ namespace DottiWebAPI.Repository.Login
                 {
                     var query = "update CSOCIOS set " +
                         "NOME = @NOME, EMAIL = @EMAIL, DATAINICIO = @DATAINICIO, " +
-                        "ATIVO = @ATIVO, ADIANTAMENTO = @ADIANTAMENTO, " +
+                        "ATIVO = @ATIVO, ADIANTAMENTO = @ADIANTAMENTO, WHATSAPP = @WHATS, " +
                         "DTALTERACAO = @DTALTERACAO, CODUSUARIOALT = @CODUSUARIOALT " +
                         "where CODSOCIO = @CODSOCIO";
 
@@ -188,7 +188,8 @@ namespace DottiWebAPI.Repository.Login
                         ATIVO = Socios.ATIVO,
                         DTALTERACAO = DateTime.Now,
                         CODUSUARIOALT = Socios.CODUSUARIOALT,
-                        ADIANTAMENTO = Socios.ADIANTAMENTO
+                        ADIANTAMENTO = Socios.ADIANTAMENTO,
+                        WHATS = Socios.WHATSAPP,
                     };
 
                     var result = connection.Execute(query, socio);
@@ -229,9 +230,9 @@ namespace DottiWebAPI.Repository.Login
                 try
                 {
                     var query = "insert into CSocios " +
-                        "(NOME,EMAIL,DATAINICIO,ATIVO,DTCRIACAO,CODUSUARIOCAD,ADIANTAMENTO) " +
+                        "(NOME,EMAIL,DATAINICIO,ATIVO,DTCRIACAO,CODUSUARIOCAD,ADIANTAMENTO,WHATSAPP) " +
                         "values " +
-                        "(@NOME,@EMAIL,@DATAINICIO,@ATIVO,@DTCRIACAO,@CODUSUARIOCAD,@ADIANTAMENTO); " +
+                        "(@NOME,@EMAIL,@DATAINICIO,@ATIVO,@DTCRIACAO,@CODUSUARIOCAD,@ADIANTAMENTO,@WHATSAPP); " +
                         "SELECT SCOPE_IDENTITY() AS CODSOCIO;";
 
                     var socio = new
@@ -242,7 +243,8 @@ namespace DottiWebAPI.Repository.Login
                         ATIVO = Socios.ATIVO,
                         DTCRIACAO = DateTime.Now,
                         CODUSUARIOCAD = Socios.CODUSUARIOCAD,
-                        ADIANTAMENTO = Socios.ADIANTAMENTO
+                        ADIANTAMENTO = Socios.ADIANTAMENTO,
+                        WHATSAPP = Socios.WHATSAPP
                     };
 
                     int newCodSocio = connection.QuerySingle<int>(query, socio);
@@ -472,9 +474,44 @@ namespace DottiWebAPI.Repository.Login
             {
                 try
                 {
-                    string query = $"select codsocio,nome,email," +
+                    string query = $"select codsocio,nome,email,whatsapp," +
                         $"FORMAT(datainicio, 'dd/MM/yyyy') as datainicio,ativo,adiantamento " +
                         $"from CSOCIOS order by codsocio";
+
+                    var result = connection.Query<SociosDTO>(query);
+
+                    return new ResponseDtoWithData<SociosDTO>
+                    {
+                        IsOk = true,
+                        Error = "",
+                        Data = result.ToList()
+                    };
+                }
+                catch (SqlException e)
+                {
+                    return new ResponseDtoWithData<SociosDTO>
+                    {
+                        IsOk = false,
+                        Error = $"{e.Message} \n\n StackTrace: {e.StackTrace}",
+                    };
+                }
+                finally
+                {
+                    connection.Close();
+                    connection.Dispose();
+                }
+            }
+        }
+
+        public ResponseDtoWithData<SociosDTO> GetSocio(int CODSOCIO)
+        {
+            using (var connection = _context.CreateConnection())
+            {
+                try
+                {
+                    string query = $"select codsocio,nome,email,whatsapp," +
+                        $"FORMAT(datainicio, 'dd/MM/yyyy') as datainicio,ativo,adiantamento " +
+                        $"from CSOCIOS where codsocio = {CODSOCIO} order by codsocio";
 
                     var result = connection.Query<SociosDTO>(query);
 

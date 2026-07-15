@@ -1,5 +1,6 @@
 ﻿
 using ClosedXML.Excel;
+using DocumentFormat.OpenXml.Drawing.Charts;
 using DocumentFormat.OpenXml.Spreadsheet;
 using DottiWebAPI.DTOs;
 using DottiWebAPI.Interfaces;
@@ -68,37 +69,63 @@ namespace DottiWebAPI.Controllers
         [HttpPost]
         [Route("ImprimirMapa")]
         [Authorize]
-        public IActionResult ImprimirMapa([FromBody] ImagemRequest request)
+        public IActionResult ImprimirMapa([FromBody] List<RelatorioMapa1> TabelaAba, string periodo, string Desc)
         {
-            if (string.IsNullOrEmpty(request.Imagem))
-                return BadRequest("Imagem não enviada.");
+            var Relatorio = new List<RelatorioMapaPdfDTO>();
+            
+            foreach (var item in TabelaAba)
+            {
+                var Linharelatorio = new RelatorioMapaPdfDTO();
+                Linharelatorio.CGERENCIAL = item.CGERENCIAL == "" || item.CGERENCIAL == "0,00" ? "-" : item.CGERENCIAL;
+                Linharelatorio.HISTORICO = item.HISTORICO == "" || item.HISTORICO == "0,00" ? "-" : item.HISTORICO;
+                Linharelatorio.PARTICF = item.PARTICF == "" || item.PARTICF == "0,00" ? "-" : item.PARTICF;
+                Linharelatorio.VALORFORMAT = item.VALORFORMAT == "" || item.VALORFORMAT == "0,00" ? "-" : item.VALORFORMAT;
 
-            var filePath = Path.Combine(".\\Report", $"relatorio.png");
+                foreach(var i in item.CENTROSCUSTO)
+                {
+                    switch (i.NUCLEO)
+                    {
+                        case "CÍVEL":
+                            Linharelatorio.CIVEL = i.VALORFORMAT == "" || i.VALORFORMAT == "0,00" ? "-" : i.VALORFORMAT;
+                            Linharelatorio.PCIVEL = i.PORCENTF == "" || i.PORCENTF == "0,00" ? "-" : i.PORCENTF;
+                            break;
+                        case "CRIME":
+                            Linharelatorio.CRIME = i.VALORFORMAT == "" || i.VALORFORMAT == "0,00" ? "-" : i.VALORFORMAT;
+                            Linharelatorio.PCRIME = i.PORCENTF == "" || i.PORCENTF == "0,00" ? "-" : i.PORCENTF;
+                            break;
+                        case "FAMÍLIA":
+                            Linharelatorio.FAMILIA = i.VALORFORMAT == "" || i.VALORFORMAT == "0,00" ? "-" : i.VALORFORMAT;
+                            Linharelatorio.PFAMILIA = i.PORCENTF == "" || i.PORCENTF == "0,00" ? "-" : i.PORCENTF;
+                            break;
+                        case "ADMINISTRATIVO":
+                            Linharelatorio.ADMIN = i.VALORFORMAT == "" || i.VALORFORMAT == "0,00" ? "-" : i.VALORFORMAT;
+                            Linharelatorio.PADMIN = i.PORCENTF == "" || i.PORCENTF == "0,00" ? "-" : i.PORCENTF;
+                            break;
+                        case "REPASSE":
+                            Linharelatorio.REPASSE = i.VALORFORMAT == "" || i.VALORFORMAT == "0,00" ? "-" : i.VALORFORMAT;
+                            Linharelatorio.PREPASSE = i.PORCENTF == "" || i.PORCENTF == "0,00" ? "-" : i.PORCENTF;
+                            break;
+                        
+                    }
+                }
+
+                Relatorio.Add(Linharelatorio);
+            }
 
             try
             {
-                var base64Data = Regex.Replace(request.Imagem, @"^data:image\/[a-zA-Z]+;base64,", string.Empty);
-
-                byte[] imageBytes = Convert.FromBase64String(base64Data);
-
-                System.IO.File.WriteAllBytesAsync(filePath, imageBytes);
 
                 byte[] ByteReport;
                 var webreport = new WebReport();
 
-                var tipoReport = "";
-                if(request.RetratoPaisagem == "Retrato")
-                    tipoReport = "GeralReportVert.frx";
-                else
-                    tipoReport = "GeralReportHori.frx";
-
-                var arquivoReport = Path.Combine(".\\Report", tipoReport);
+                var arquivoReport = Path.Combine(".\\Report", "CalculoReport.frx");
                 var arquivoPDF = $"GeralReport_{DateTime.Now:HHmmssfff}.pdf";
 
                 webreport.Report.Load(arquivoReport);
-                webreport.Report.SetParameterValue("ImagemMapa", filePath);
-                webreport.Report.SetParameterValue("Socio", request.Socio);
-                webreport.Report.SetParameterValue("Periodo", request.Periodo);
+
+                webreport.Report.Dictionary.RegisterBusinessObject(Relatorio, "LstRelatorio", 10, true);
+                webreport.Report.SetParameterValue("Periodo", periodo);
+                webreport.Report.SetParameterValue("Descricao", Desc);
 
                 webreport.Report.Save(arquivoReport);
                 webreport.Report.Prepare();
@@ -107,19 +134,421 @@ namespace DottiWebAPI.Controllers
                 webreport.Report.Export(new PDFSimpleExport(), stream);
                 stream.Flush();
                 ByteReport = stream.ToArray();
+                webreport.Report.Clear();
+                webreport.Report.Dispose();
+                webreport.Report = null;
 
-                System.IO.File.Delete(filePath);
+                var filePath = Path.Combine(".\\Report", arquivoPDF);
 
                 return File(ByteReport, "application/pdf", arquivoPDF, true);
             }
             catch (Exception ex)
             {
-                System.IO.File.Delete(filePath);
                 return BadRequest(new
                 {
                     status = 400,
                     statusText = "Bad Request",
-                    message = $"Erro ao processar imagem: {ex.Message}"
+                    message = $"Erro ao processar PDF: {ex.Message}"
+                });
+            }
+        }
+
+        [HttpPost]
+        [Route("ImprimirMapaTotalizado")]
+        [Authorize]
+        public IActionResult ImprimirMapaTotalizado([FromBody] List<RelatorioDistMapa1> TabelaAba, string periodo, string Desc)
+        {
+            var Relatorio = new List<RelatorioDistMapa1>();
+
+            foreach (var item in TabelaAba)
+            {
+                var Linharelatorio = new RelatorioDistMapa1();
+                Linharelatorio.SOCIO = item.SOCIO;
+                Linharelatorio.VALORFORMAT = item.VALORFORMAT == "" || item.VALORFORMAT == "0,00" ? "-" : item.VALORFORMAT;
+                Linharelatorio.VALORADIANT = item.VALORADIANT == "" || item.VALORADIANT == "0,00" ? "-" : "-" + item.VALORADIANT;
+                Linharelatorio.TOTALCOMADIANT = item.TOTALCOMADIANT == "" || item.TOTALCOMADIANT == "0,00" ? "-" : item.TOTALCOMADIANT;
+                Linharelatorio.RETENCAOIR = item.RETENCAOIR == "" || item.RETENCAOIR == "0,00" ? "-" : "-" + item.RETENCAOIR;
+                Linharelatorio.VALORPAGAR = item.VALORPAGAR == "" || item.VALORPAGAR == "0,00" ? "-" : item.VALORPAGAR;
+
+                Relatorio.Add(Linharelatorio);
+            }
+
+            try
+            {
+
+                byte[] ByteReport;
+                var webreport = new WebReport();
+
+                var arquivoReport = Path.Combine(".\\Report", "TotalizadoReport.frx");
+                var arquivoPDF = $"GeralReport_{DateTime.Now:HHmmssfff}.pdf";
+
+                webreport.Report.Load(arquivoReport);
+
+                webreport.Report.Dictionary.RegisterBusinessObject(Relatorio, "LstTotalizado", 10, true);
+                webreport.Report.SetParameterValue("Periodo", periodo);
+                webreport.Report.SetParameterValue("Descricao", Desc);
+
+                webreport.Report.Save(arquivoReport);
+                webreport.Report.Prepare();
+
+                using MemoryStream stream = new MemoryStream();
+                webreport.Report.Export(new PDFSimpleExport(), stream);
+                stream.Flush();
+                ByteReport = stream.ToArray();
+                webreport.Report.Clear();
+                webreport.Report.Dispose();
+                webreport.Report = null;
+
+                var filePath = Path.Combine(".\\Report", arquivoPDF);
+
+                return File(ByteReport, "application/pdf", arquivoPDF, true);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new
+                {
+                    status = 400,
+                    statusText = "Bad Request",
+                    message = $"Erro ao processar PDF: {ex.Message}"
+                });
+            }
+        }
+
+        [HttpPost]
+        [Route("ImprimirMapaDistGestao")]
+        [Authorize]
+        public IActionResult ImprimirMapaDistGestao([FromBody] List<RelatorioDistMapa1> TabelaAba, string periodo, string Desc)
+        {
+            try
+            {
+                byte[] ByteReport;
+                var webreport = new WebReport();
+
+                var arquivoReport = Path.Combine(".\\Report", "DistGestaoReport.frx");
+                var arquivoPDF = $"GeralReport_{DateTime.Now:HHmmssfff}.pdf";
+
+                webreport.Report.Load(arquivoReport);
+
+                webreport.Report.Dictionary.RegisterBusinessObject(TabelaAba, "LstDistGestao", 10, true);
+                webreport.Report.SetParameterValue("Periodo", periodo);
+                webreport.Report.SetParameterValue("Descricao", Desc);
+
+                webreport.Report.Save(arquivoReport);
+                webreport.Report.Prepare();
+
+                using MemoryStream stream = new MemoryStream();
+                webreport.Report.Export(new PDFSimpleExport(), stream);
+                stream.Flush();
+                ByteReport = stream.ToArray();
+                webreport.Report.Clear();
+                webreport.Report.Dispose();
+                webreport.Report = null;
+
+                var filePath = Path.Combine(".\\Report", arquivoPDF);
+
+                return File(ByteReport, "application/pdf", arquivoPDF, true);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new
+                {
+                    status = 400,
+                    statusText = "Bad Request",
+                    message = $"Erro ao processar PDF: {ex.Message}"
+                });
+            }
+        }
+
+        [HttpPost]
+        [Route("ImprimirMapaDistFundoComum")]
+        [Authorize]
+        public IActionResult ImprimirMapaFundo([FromBody] List<RelatorioDistMapa1> TabelaAba, string periodo, string Desc)
+        {
+            var Relatorio = new List<RelatorioMapaPdfDTO>();
+
+            foreach (var item in TabelaAba)
+            {
+                var Linharelatorio = new RelatorioMapaPdfDTO();
+                Linharelatorio.CGERENCIAL = item.GRUPO;
+                Linharelatorio.HISTORICO = item.SOCIO == "" || item.SOCIO == "0,00" ? "-" : item.SOCIO;
+                Linharelatorio.PARTICF = item.PARTICF == "" || item.PARTICF == "0,00" ? "-" : item.PARTICF;
+                Linharelatorio.VALORFORMAT = item.VALORFORMAT == "" || item.VALORFORMAT == "0,00" ? "-" : item.VALORFORMAT;
+
+                foreach (var i in item.CENTROSCUSTO)
+                {
+                    switch (i.NUCLEO)
+                    {
+                        case "CÍVEL":
+                            Linharelatorio.CIVEL = i.VALORFORMAT == "" || i.VALORFORMAT == "0,00" ? "-" : i.VALORFORMAT;
+                            Linharelatorio.PCIVEL = i.PORCENTF == "" || i.PORCENTF == "0,00" ? "-" : i.PORCENTF;
+                            break;
+                        case "CRIME":
+                            Linharelatorio.CRIME = i.VALORFORMAT == "" || i.VALORFORMAT == "0,00" ? "-" : i.VALORFORMAT;
+                            Linharelatorio.PCRIME = i.PORCENTF == "" || i.PORCENTF == "0,00" ? "-" : i.PORCENTF;
+                            break;
+                        case "FAMÍLIA":
+                            Linharelatorio.FAMILIA = i.VALORFORMAT == "" || i.VALORFORMAT == "0,00" ? "-" : i.VALORFORMAT;
+                            Linharelatorio.PFAMILIA = i.PORCENTF == "" || i.PORCENTF == "0,00" ? "-" : i.PORCENTF;
+                            break;
+                        case "ADMINISTRATIVO":
+                            Linharelatorio.ADMIN = i.VALORFORMAT == "" || i.VALORFORMAT == "0,00" ? "-" : i.VALORFORMAT;
+                            Linharelatorio.PADMIN = i.PORCENTF == "" || i.PORCENTF == "0,00" ? "-" : i.PORCENTF;
+                            break;
+                        case "REPASSE":
+                            Linharelatorio.REPASSE = i.VALORFORMAT == "" || i.VALORFORMAT == "0,00" ? "-" : i.VALORFORMAT;
+                            Linharelatorio.PREPASSE = i.PORCENTF == "" || i.PORCENTF == "0,00" ? "-" : i.PORCENTF;
+                            break;
+
+                    }
+                }
+
+                Relatorio.Add(Linharelatorio);
+            }
+
+            try
+            {
+
+                byte[] ByteReport;
+                var webreport = new WebReport();
+
+                var arquivoReport = Path.Combine(".\\Report", "FundoComumReport.frx");
+                var arquivoPDF = $"GeralReport_{DateTime.Now:HHmmssfff}.pdf";
+
+                webreport.Report.Load(arquivoReport);
+
+                webreport.Report.Dictionary.RegisterBusinessObject(Relatorio, "LstRelatorio", 10, true);
+                webreport.Report.SetParameterValue("Periodo", periodo);
+                webreport.Report.SetParameterValue("Descricao", Desc);
+
+                webreport.Report.Save(arquivoReport);
+                webreport.Report.Prepare();
+
+                using MemoryStream stream = new MemoryStream();
+                webreport.Report.Export(new PDFSimpleExport(), stream);
+                stream.Flush();
+                ByteReport = stream.ToArray();
+                webreport.Report.Clear();
+                webreport.Report.Dispose();
+                webreport.Report = null;
+
+                var filePath = Path.Combine(".\\Report", arquivoPDF);
+
+                return File(ByteReport, "application/pdf", arquivoPDF, true);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new
+                {
+                    status = 400,
+                    statusText = "Bad Request",
+                    message = $"Erro ao processar PDF: {ex.Message}"
+                });
+            }
+        }
+
+        [HttpPost]
+        [Route("ImprimirMapaDistNucleos")]
+        [Authorize]
+        public IActionResult ImprimirMapaNucleos([FromBody] List<RelatorioDistMapa1> TabelaAba, string periodo, string Desc)
+        {
+            var Relatorio = new List<RelatorioMapaPdfDTO>();
+
+            foreach (var item in TabelaAba)
+            {
+                var Linharelatorio = new RelatorioMapaPdfDTO();
+                Linharelatorio.CGERENCIAL = item.GRUPO;
+                Linharelatorio.HISTORICO = item.SOCIO == "" || item.SOCIO == "0,00" ? "-" : item.SOCIO;
+                Linharelatorio.PARTICF = item.PARTICF == "" || item.PARTICF == "0,00" ? "-" : item.PARTICF;
+                Linharelatorio.VALORFORMAT = item.VALORFORMAT == "" || item.VALORFORMAT == "0,00" ? "-" : item.VALORFORMAT;
+
+                foreach (var i in item.CENTROSCUSTO)
+                {
+                    switch (i.NUCLEO)
+                    {
+                        case "CÍVEL":
+                            Linharelatorio.CIVEL = i.VALORFORMAT == "" || i.VALORFORMAT == "0,00" ? "-" : i.VALORFORMAT;
+                            Linharelatorio.PCIVEL = i.PORCENTF == "" || i.PORCENTF == "0,00" ? "-" : i.PORCENTF;
+                            break;
+                        case "CRIME":
+                            Linharelatorio.CRIME = i.VALORFORMAT == "" || i.VALORFORMAT == "0,00" ? "-" : i.VALORFORMAT;
+                            Linharelatorio.PCRIME = i.PORCENTF == "" || i.PORCENTF == "0,00" ? "-" : i.PORCENTF;
+                            break;
+                        case "FAMÍLIA":
+                            Linharelatorio.FAMILIA = i.VALORFORMAT == "" || i.VALORFORMAT == "0,00" ? "-" : i.VALORFORMAT;
+                            Linharelatorio.PFAMILIA = i.PORCENTF == "" || i.PORCENTF == "0,00" ? "-" : i.PORCENTF;
+                            break;
+                        case "ADMINISTRATIVO":
+                            Linharelatorio.ADMIN = i.VALORFORMAT == "" || i.VALORFORMAT == "0,00" ? "-" : i.VALORFORMAT;
+                            Linharelatorio.PADMIN = i.PORCENTF == "" || i.PORCENTF == "0,00" ? "-" : i.PORCENTF;
+                            break;
+                        case "REPASSE":
+                            Linharelatorio.REPASSE = i.VALORFORMAT == "" || i.VALORFORMAT == "0,00" ? "-" : i.VALORFORMAT;
+                            Linharelatorio.PREPASSE = i.PORCENTF == "" || i.PORCENTF == "0,00" ? "-" : i.PORCENTF;
+                            break;
+
+                    }
+                }
+
+                Relatorio.Add(Linharelatorio);
+            }
+
+            try
+            {
+
+                byte[] ByteReport;
+                var webreport = new WebReport();
+
+                var arquivoReport = Path.Combine(".\\Report", "NucleosReport.frx");
+                var arquivoPDF = $"GeralReport_{DateTime.Now:HHmmssfff}.pdf";
+
+                webreport.Report.Load(arquivoReport);
+
+                webreport.Report.Dictionary.RegisterBusinessObject(Relatorio, "LstRelatorio", 10, true);
+                webreport.Report.SetParameterValue("Periodo", periodo);
+                webreport.Report.SetParameterValue("Descricao", Desc);
+
+                webreport.Report.Save(arquivoReport);
+                webreport.Report.Prepare();
+
+                using MemoryStream stream = new MemoryStream();
+                webreport.Report.Export(new PDFSimpleExport(), stream);
+                stream.Flush();
+                ByteReport = stream.ToArray();
+                webreport.Report.Clear();
+                webreport.Report.Dispose();
+                webreport.Report = null;
+
+                var filePath = Path.Combine(".\\Report", arquivoPDF);
+
+                return File(ByteReport, "application/pdf", arquivoPDF, true);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new
+                {
+                    status = 400,
+                    statusText = "Bad Request",
+                    message = $"Erro ao processar PDF: {ex.Message}"
+                });
+            }
+        }
+
+        [HttpPost]
+        [Route("ImprimirMapaReceitaAnual")]
+        [Authorize]
+        public IActionResult ImprimirMapaReceitaAnual([FromBody] RelatorioMapa1AnualDTO TabelaAba, string periodo, string Desc)
+        {
+            var Relatorio = new List<RelatorioMapaPdfDTO>();
+            var Linharelatorio = new RelatorioMapaPdfDTO();
+
+            foreach (var item in TabelaAba.Relatorio)
+            {
+                Linharelatorio = new RelatorioMapaPdfDTO();
+                Linharelatorio.DATA = Convert.ToDateTime(item.DtInicial).ToString("MM/yyyy");
+
+                foreach (var i in item.CentrosCusto)
+                {
+                    switch (i.Nucleo)
+                    {
+                        case "CÍVEL":
+                            Linharelatorio.CIVEL = i.ValorFormat == "" || i.ValorFormat == "0,00" ? "-" : i.ValorFormat;
+                            Linharelatorio.PCIVEL = i.Porcentf == "" || i.Porcentf == "0,00" ? "-" : i.Porcentf;
+                            break;
+                        case "CRIME":
+                            Linharelatorio.CRIME = i.ValorFormat == "" || i.ValorFormat == "0,00" ? "-" : i.ValorFormat;
+                            Linharelatorio.PCRIME = i.Porcentf == "" || i.Porcentf == "0,00" ? "-" : i.Porcentf;
+                            break;
+                        case "FAMÍLIA":
+                            Linharelatorio.FAMILIA = i.ValorFormat == "" || i.ValorFormat == "0,00" ? "-" : i.ValorFormat;
+                            Linharelatorio.PFAMILIA = i.Porcentf == "" || i.Porcentf == "0,00" ? "-" : i.Porcentf;
+                            break;
+                        case "ADMINISTRATIVO":
+                            Linharelatorio.ADMIN = i.ValorFormat == "" || i.ValorFormat == "0,00" ? "-" : i.ValorFormat;
+                            Linharelatorio.PADMIN = i.Porcentf == "" || i.Porcentf == "0,00" ? "-" : i.Porcentf;
+                            break;
+                        case "REPASSE":
+                            Linharelatorio.REPASSE = i.ValorFormat == "" || i.ValorFormat == "0,00" ? "-" : i.ValorFormat;
+                            Linharelatorio.PREPASSE = i.Porcentf == "" || i.Porcentf == "0,00" ? "-" : i.Porcentf;
+                            break;
+                        case "Total Geral":
+                            Linharelatorio.ACUMULADO = i.ValorFormat == "" || i.ValorFormat == "0,00" ? "-" : i.ValorFormat;
+                            break;
+
+                    }
+                }
+
+                Relatorio.Add(Linharelatorio);
+            }
+
+            Linharelatorio = new RelatorioMapaPdfDTO();
+            foreach (var item in TabelaAba.TotalCentosCusto)
+            {
+                
+                Linharelatorio.DATA = "TOTAL";
+
+                switch (item.Nucleo)
+                {
+                    case "CÍVEL":
+                        Linharelatorio.CIVEL = item.ValorFormat == "" || item.ValorFormat == "0,00" ? "-" : item.ValorFormat;
+                        break;
+                    case "CRIME":
+                        Linharelatorio.CRIME = item.ValorFormat == "" || item.ValorFormat == "0,00" ? "-" : item.ValorFormat;
+                        break;
+                    case "FAMÍLIA":
+                        Linharelatorio.FAMILIA = item.ValorFormat == "" || item.ValorFormat == "0,00" ? "-" : item.ValorFormat;
+                        break;
+                    case "ADMINISTRATIVO":
+                        Linharelatorio.ADMIN = item.ValorFormat == "" || item.ValorFormat == "0,00" ? "-" : item.ValorFormat;
+                        break;
+                    case "REPASSE":
+                        Linharelatorio.REPASSE = item.ValorFormat == "" || item.ValorFormat == "0,00" ? "-" : item.ValorFormat;
+                        break;
+                    case "Total Geral":
+                        Linharelatorio.ACUMULADO = item.ValorFormat == "" || item.ValorFormat == "0,00" ? "-" : item.ValorFormat;
+                        break;
+
+                }
+            }
+
+            Relatorio.Add(Linharelatorio);
+
+            try
+            {
+
+                byte[] ByteReport;
+                var webreport = new WebReport();
+
+                var arquivoReport = Path.Combine(".\\Report", "ReceitaAnualReport.frx");
+                var arquivoPDF = $"GeralReport_{DateTime.Now:HHmmssfff}.pdf";
+
+                webreport.Report.Load(arquivoReport);
+
+                webreport.Report.Dictionary.RegisterBusinessObject(Relatorio, "LstAnual", 10, true);
+                webreport.Report.SetParameterValue("Periodo", periodo);
+                webreport.Report.SetParameterValue("Descricao", Desc);
+
+                webreport.Report.Save(arquivoReport);
+                webreport.Report.Prepare();
+
+                using MemoryStream stream = new MemoryStream();
+                webreport.Report.Export(new PDFSimpleExport(), stream);
+                stream.Flush();
+                ByteReport = stream.ToArray();
+                webreport.Report.Clear();
+                webreport.Report.Dispose();
+                webreport.Report = null;
+
+                var filePath = Path.Combine(".\\Report", arquivoPDF);
+
+                return File(ByteReport, "application/pdf", arquivoPDF, true);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new
+                {
+                    status = 400,
+                    statusText = "Bad Request",
+                    message = $"Erro ao processar PDF: {ex.Message}"
                 });
             }
         }
@@ -712,12 +1141,12 @@ namespace DottiWebAPI.Controllers
                 var CCustoSeparadosNucleo = Mapa1.Data.FirstOrDefault()?.CENTROSCUSTO.GroupBy(x => x.CODNUCLEO).ToList();
 
                 var TotaisDistFundoComum = Mapa1.Data.FirstOrDefault()?.DISTRIB.Where(x => x.CODGRUPO != 9).OrderBy(x => x.CODSOCIO).ToList();
-                var TotaisDistFundoComumCC = Mapa1.Data.FirstOrDefault()?.DISTRIBCC.GroupBy(x => x.CODNUCLEO).ToList();
+                var TotaisDistFundoComumCC = Mapa1.Data.FirstOrDefault()?.DISTRIBCC.Where(x => x.CODNUCLEO != 13).GroupBy(x => x.CODNUCLEO).ToList();
 
                 var TotaisDistGestao = Mapa1.Data.FirstOrDefault()?.DISTRIB.Where(x => x.CODGRUPO == 9).ToList();
 
                 var TotaisDistNucleos = Mapa1.Data.FirstOrDefault()?.DISTRIB2.OrderBy(x => x.CODSOCIO).ToList();
-                var TotaisDistNucleosCC = Mapa1.Data.FirstOrDefault()?.DISTRIB2CC.GroupBy(x => x.CODNUCLEO).ToList();
+                var TotaisDistNucleosCC = Mapa1.Data.FirstOrDefault()?.DISTRIB2CC.Where(x => x.CODNUCLEO != 13).GroupBy(x => x.CODNUCLEO).ToList();
 
                 var Nucleos = Mapa1.Data.FirstOrDefault()?.CENTROSCUSTO.GroupBy(x => x.CODNUCLEO)
                     .Select(g=> new 
@@ -990,6 +1419,9 @@ namespace DottiWebAPI.Controllers
                 RelatorioDistFundoComumOrdenado.Add(tot.FirstOrDefault());
                 RelatorioDistFundoComumOrdenado.AddRange(ordenado);
 
+                decimal totalValorAdiantCol = 0;
+                decimal totalIRCol = 0;
+                var totalGestao = Decimal.Round(TotaisDistGestao.Sum(x => x.TOTAIS), 2);
 
                 var relatorioFiltrado = RelatorioDistFundoComumOrdenado
                     .Concat(RelatorioDistNucleos)
@@ -1002,17 +1434,19 @@ namespace DottiWebAPI.Controllers
 
                         var valorTotal = g.Sum(x => x.VALOR);
 
-                        if(g.Key != "0")
+                        if (g.Key != "0")
                         {
                             percentIR = Helper.BuscarPercentualIR(valorTotal);
                             if (percentIR > 0)
                             {
                                 valorIR = (valorTotal * (percentIR / 100));
+                                totalIRCol += valorIR;
                             }
 
                             if (g.First()?.ADIANTAMENTO == 1)
                             {
                                 totalValorAdiant = Helper.BuscarAdiantamentos(g.Key, Mapa1.Data?.FirstOrDefault()?.MAPA1.DTINICIAL, Mapa1.Data?.FirstOrDefault()?.MAPA1.DTFINAL);
+                                totalValorAdiantCol += totalValorAdiant;
                             }
                         }
 
@@ -1030,8 +1464,18 @@ namespace DottiWebAPI.Controllers
                             TOTALCOMADIANT = (valorTotal - totalValorAdiant).ToString("N2", new CultureInfo("pt-BR")),
                             VALORPAGAR = (valorTotal - totalValorAdiant - valorIR).ToString("N2", new CultureInfo("pt-BR")),
                         };
-                    })
-                    .ToList();
+                    }).ToList();
+
+               
+                foreach (var item in relatorioFiltrado.Where(x => x.CODGRUPO == "0"))
+                {
+                    item.VALOR += totalGestao;
+                    item.VALORFORMAT = item.VALOR.ToString("N2", new CultureInfo("pt-BR"));
+                    item.RETENCAOIR = totalIRCol.ToString("N2", new CultureInfo("pt-BR"));
+                    item.VALORADIANT = totalValorAdiantCol.ToString("N2", new CultureInfo("pt-BR"));
+                    item.TOTALCOMADIANT = (item.VALOR - totalValorAdiantCol).ToString("N2", new CultureInfo("pt-BR"));
+                    item.VALORPAGAR = (item.VALOR - totalValorAdiantCol - totalIRCol).ToString("N2", new CultureInfo("pt-BR"));
+                }
 
 
                 //  Ordenar com TOTAIS por primeiro

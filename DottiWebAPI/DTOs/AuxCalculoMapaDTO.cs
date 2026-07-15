@@ -72,6 +72,7 @@
 
 
         public decimal TotalRepasse { get; set; }
+        public decimal RepasseLiquido { get; set; }
         public decimal ImpostosSobreRepasse { get; set; }
         public List<Mapa1CentroCustoDTO> CentrosCustoRepasse { get; set; } = new List<Mapa1CentroCustoDTO>();
 

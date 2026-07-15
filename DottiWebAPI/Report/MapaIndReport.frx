@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" ReportInfo.Created="05/03/2025 17:28:25" ReportInfo.Modified="06/19/2026 00:38:58" ReportInfo.CreatorVersion="2025.2.0.0">
+<Report ScriptLanguage="CSharp" ReportInfo.Created="05/03/2025 17:28:25" ReportInfo.Modified="07/07/2026 12:09:25" ReportInfo.CreatorVersion="2025.2.0.0">
   <ScriptText>using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -66,8 +66,12 @@ namespace FastReport
       <Column Name="TOTALMAPA" DataType="System.String"/>
       <Column Name="DESCMAPA" DataType="System.String"/>
       <Column Name="VALOR" DataType="System.Decimal"/>
-      <Column Name="ADIANTAMENTO" DataType="System.Int32"/>
+      <Column Name="ADIANTAMENTO" DataType="System.Nullable`1[[System.Int32, System.Private.CoreLib, Version=8.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]"/>
       <Column Name="CODGRUPO" DataType="System.String"/>
+      <Column Name="VALORADIANT" DataType="System.String"/>
+      <Column Name="TOTALCOMADIANT" DataType="System.String"/>
+      <Column Name="RETENCAOIR" DataType="System.String"/>
+      <Column Name="VALORPAGAR" DataType="System.String"/>
     </BusinessObjectDataSource>
     <BusinessObjectDataSource Name="LstNucleos" ReferenceName="LstNucleos" DataType="System.Int32" Enabled="true">
       <Column Name="CODNUCLEO" DataType="System.String"/>
@@ -119,8 +123,12 @@ namespace FastReport
         <Column Name="VALORFORMAT" DataType="System.String"/>
       </BusinessObjectDataSource>
       <Column Name="VALOR" DataType="System.Decimal"/>
-      <Column Name="ADIANTAMENTO" DataType="System.Int32"/>
+      <Column Name="ADIANTAMENTO" DataType="System.Nullable`1[[System.Int32, System.Private.CoreLib, Version=8.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]"/>
       <Column Name="CODGRUPO" DataType="System.String"/>
+      <Column Name="VALORADIANT" DataType="System.String"/>
+      <Column Name="TOTALCOMADIANT" DataType="System.String"/>
+      <Column Name="RETENCAOIR" DataType="System.String"/>
+      <Column Name="VALORPAGAR" DataType="System.String"/>
     </BusinessObjectDataSource>
     <BusinessObjectDataSource Name="LstAdiantamentos" ReferenceName="LstAdiantamentos" DataType="System.Collections.Generic.List`1[[DottiWebAPI.DTOs.AdiantamentosDTO, DottiWebAPI, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]" Enabled="true">
       <Column Name="CODADIANTAMENTO" DataType="System.String"/>
@@ -160,8 +168,8 @@ namespace FastReport
     </BusinessObjectDataSource>
     <Relation Name="LstSocios_PARTICIPACAO" ParentDataSource="null" ChildDataSource="null" ParentColumns="CODSOCIO" ChildColumns="CODSOCIO" Enabled="true"/>
     <Relation Name="LstSocios_LstPartic2" ParentDataSource="null" ChildDataSource="null" ParentColumns="CODSOCIO" ChildColumns="CODSOCIO" Enabled="true"/>
-    <Parameter Name="Socio" DataType="System.String" AsString="ROGÉRIA DOTTI"/>
-    <Parameter Name="Periodo" DataType="System.String" AsString="02/2026"/>
+    <Parameter Name="Socio" DataType="System.String" AsString="CLAUDIA PENOVICH"/>
+    <Parameter Name="Periodo" DataType="System.String" AsString="06/2026"/>
   </Dictionary>
   <ReportPage Name="Page3" Landscape="true" PaperWidth="297" PaperHeight="210" RawPaperSize="9" LeftMargin="5" TopMargin="5" RightMargin="5" BottomMargin="5" Watermark.Font="Arial, 60pt">
     <PageHeaderBand Name="PageHeader3" Width="1084.86" Height="75.6" Fill.Color="2, 70, 56">

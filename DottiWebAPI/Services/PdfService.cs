@@ -21,86 +21,17 @@ namespace DottiWebAPI.Services
             _CadMapa1 = CadMapa1;
         }
         
-        public ResponseDtoWithData<string> gerarArquivoPdfServidor(int codigo, int codsocio )
+        public ResponseDtoWithData<string> gerarArquivoPdfServidor(int codigo, int codsocio, string nome, string periodo )
         {
             try
             {
-                var Mapa1 = _CadMapaInd.GetMapaInd(codigo, codsocio);
+
+                var Mapa1 = gerarArquivoPdfBytes(codigo, codsocio);
 
                 if (Mapa1.IsOk)
                 {
-                    var TotaisSeparadosCgerencial = Mapa1.Data.FirstOrDefault()?.TOTAIS.ToList();
-                    var CCustoSeparadosNucleo = Mapa1.Data.FirstOrDefault()?.CENTROSCUSTO.GroupBy(x => x.CODNUCLEO).ToList();
-
-                    var TotaisdistSocios = Mapa1.Data.FirstOrDefault()?.DISTRIB.ToList();
-                    var TotaisdistSociosCC = Mapa1.Data.FirstOrDefault()?.DISTRIBCC.GroupBy(x => x.CODNUCLEO).ToList();
-
-                    var M = Mapa1.Data.FirstOrDefault().MAPA1;
-
-                    var Relatorio = RelatorioGeral1(TotaisSeparadosCgerencial, CCustoSeparadosNucleo);
-                    var Relatorio1Dist = RelatorioDist1(TotaisdistSocios, TotaisdistSociosCC, TotaisSeparadosCgerencial, CCustoSeparadosNucleo);
-                    var Relatorio2Dist = RelatorioDist2(TotaisdistSocios, TotaisdistSociosCC, TotaisSeparadosCgerencial, CCustoSeparadosNucleo);
-
-                    var Adiant = new List<AdiantamentosDTO>();
-
-                    if (Relatorio2Dist.FirstOrDefault().ADIANTAMENTO == 1)
-                    {
-                        Adiant = Helper.DLookup<AdiantamentosDTO>($@"SELECT 
-                            CODADIANTAMENTO,
-                            CODSOCIO,
-                            MOTIVO,
-                            REPLACE(FORMAT(VALOR, 'N2', 'pt-BR'), 'R$', '') AS VALOR,
-                            VALOR as VALORD,
-                            CONVERT(varchar, DATA, 103) AS DATA,
-                            CODUSUARIOCAD,
-                            CONVERT(varchar, DTCRIACAO, 103) AS DTCRIACAO,
-                            CODUSUARIOALT,
-                            CONVERT(varchar, DTALTERACAO, 103) AS DTALTERACAO
-                        FROM CADIANTAMENTOS
-                        " +
-                            $"where CODSOCIO = '{Relatorio2Dist.FirstOrDefault().CODSOCIO}' AND " +
-                            $"(DATA >= '{M.DTINICIAL}' and DATA < '{Convert.ToDateTime(M.DTFINAL).AddDays(1).ToString("dd/MM/yyyy")}')");
-
-                        if (Adiant.Count() > 0)
-                        {
-                            foreach (var v in Relatorio2Dist.Where(x => x.ORIGEM == "TOTAL"))
-                            {
-                                v.VALOR = v.VALOR - Adiant.Sum(x => x.VALORD);
-
-                                foreach (var c in v.CENTROSCUSTO.Where(x => x.NUCLEO == "TOTAL"))
-                                {
-                                    c.VALORFORMAT = v.VALOR.ToString("N2", new CultureInfo("pt-BR")) + "*";
-                                }
-                            }
-                        }
-                    }
-
-                    var periodo = $"{Mapa1.Data.FirstOrDefault().MAPA1.DTINICIAL.Split("/")[1]}/{Mapa1.Data.FirstOrDefault().MAPA1.DTINICIAL.Split("/")[2]}";
-
-
-                    byte[] ByteReport;
-                    var webreport = new WebReport();
-                    var arquivoReport = Path.Combine(".\\Report", "MapaIndReport.frx");
-                    var arquivoPDF = $"RELATORIO_{Relatorio1Dist.FirstOrDefault().SOCIO}_{DateTime.Now.ToString("dd_MM_yyyy")}.pdf";
-                    webreport.Report.Load(arquivoReport);
-                    webreport.Report.Dictionary.RegisterBusinessObject(Relatorio, "LstRelatorio", 10, true);
-                    webreport.Report.Dictionary.RegisterBusinessObject(Relatorio1Dist, "LstRelatorioDist", 10, true);
-                    webreport.Report.Dictionary.RegisterBusinessObject(Relatorio2Dist, "LstRelatorio2Dist", 10, true);
-                    webreport.Report.Dictionary.RegisterBusinessObject(Relatorio1Dist.FirstOrDefault().CENTROSCUSTO, "LstCentrosCusto", 10, true);
-                    webreport.Report.Dictionary.RegisterBusinessObject(Adiant, "LstAdiantamentos", 10, true);
-                    webreport.Report.SetParameterValue("Socio", Relatorio1Dist.FirstOrDefault().SOCIO);
-                    webreport.Report.SetParameterValue("Periodo", periodo);
-                    webreport.Report.Save(arquivoReport);
-                    webreport.Report.Prepare();
-
-                    using MemoryStream stream = new MemoryStream();
-                    webreport.Report.Export(new PDFSimpleExport(), stream);
-                    stream.Flush();
-                    ByteReport = stream.ToArray();
-                    webreport.Report.Clear();
-                    webreport.Report.Dispose();
-                    webreport.Report = null;
-
+                    var arquivoPDF = $"RELATORIO_{nome}_{periodo}_{DateTime.Now:HHmmss}.pdf";
+                    byte[] ByteReport = Mapa1.Data.ToArray();
                     var filePath = Path.Combine(".\\Report", arquivoPDF);
 
                     System.IO.File.WriteAllBytesAsync(filePath, ByteReport);
@@ -149,27 +80,27 @@ namespace DottiWebAPI.Services
                 {
                     var TotaisSeparadosCgerencial = Mapa1.Data.FirstOrDefault()?.TOTAIS.ToList();
 
-                    var repasse = TotaisSeparadosCgerencial.Where(x => x.CGERENCIAL == "1.4" || x.CGERENCIAL == "1.5")
+                    /*var repasse = TotaisSeparadosCgerencial.Where(x => x.CGERENCIAL == "1.4" || x.CGERENCIAL == "1.5")
                         .Select(x => new Mapa1CentroCustoDTO
                         {
-                             CODIGO = x.CODIGO,
-                             CODMAPA1 = x.CODMAPA1,
-                             CGERENCIAL = x.CGERENCIAL == "1.4" ? "1.1" : x.CGERENCIAL == "1.5" ? "2.5" : "",
-                             CODIMPOSTO = x.CODIMPOSTO,
-                             IMPOSTO = x.IMPOSTO,
-                             CODNUCLEO = "13",
-                             NUCLEO = "REPASSE",
-                             VALOR = x.TOTAIS,
-                             PORCENT = x.PARTIC,
-                             PORCENTF = x.PARTICF,
-                             VALORFORMAT = x.VALORFORMAT
+                            CODIGO = x.CODIGO,
+                            CODMAPA1 = x.CODMAPA1,
+                            CGERENCIAL = x.CGERENCIAL == "1.4" ? "1.1" : x.CGERENCIAL == "1.5" ? "2.5" : "",
+                            CODIMPOSTO = x.CODIMPOSTO,
+                            IMPOSTO = x.IMPOSTO,
+                            CODNUCLEO = "13",
+                            NUCLEO = "REPASSE",
+                            VALOR = x.TOTAIS,
+                            PORCENT = x.PARTIC,
+                            PORCENTF = x.PARTICF,
+                            VALORFORMAT = x.VALORFORMAT
                         }).ToList();
 
-                    if(repasse != null)
+                    if (repasse != null)
                     {
                         Mapa1.Data.FirstOrDefault()?.CENTROSCUSTO.RemoveAll(x => x.CGERENCIAL == "1.4" || x.CGERENCIAL == "1.5");
                         Mapa1.Data.FirstOrDefault()?.CENTROSCUSTO.AddRange(repasse);
-                    }
+                    }*/
 
 
                     //############## PIVOTA OS VALORES DO MAPA GERAL ################
@@ -418,39 +349,50 @@ namespace DottiWebAPI.Services
                         foreach (var itemcc in TotaisdistSociosCC.Where(x => x.ORIGEM == item.ORIGEM))
                         {
 
-                            LinhaStepCalculo.VALOR_TOTAL = "-";
-                            switch (itemcc.CODNUCLEO)
+                            if (item.ORIGEM == "FUNDO")
                             {
-                                case 1://CIVEL
-                                    LinhaCalculo.VALOR_CIVEL = itemcc.VALORFORMAT == "" || itemcc.VALORFORMAT == "0,00" ? "-" : itemcc.VALORFORMAT;
-                                    LinhaStepCalculo.VALOR_CIVEL = itemcc.STEP == 0 ? "-" : itemcc.STEP.ToString();
-                                    break;
-
-                                case 2://CRIME
-                                    LinhaCalculo.VALOR_CRIME = itemcc.VALORFORMAT == "" || itemcc.VALORFORMAT == "0,00" ? "-" : itemcc.VALORFORMAT;
-                                    LinhaStepCalculo.VALOR_CRIME = itemcc.STEP == 0 ? "-" : itemcc.STEP.ToString();
-                                    break;
-
-                                case 3://FAMILIA
-                                    LinhaCalculo.VALOR_FAMILIA = itemcc.VALORFORMAT == "" || itemcc.VALORFORMAT == "0,00" ? "-" : itemcc.VALORFORMAT;
-                                    LinhaStepCalculo.VALOR_FAMILIA = itemcc.STEP == 0 ? "-" : itemcc.STEP.ToString();
-                                    break;
-
-                                case 4://ADMINISTRATIVO
-                                    LinhaCalculo.VALOR_ADMINISTRATIVO = itemcc.VALORFORMAT == "" || itemcc.VALORFORMAT == "0,00" ? "-" : itemcc.VALORFORMAT;
-                                    LinhaStepCalculo.VALOR_ADMINISTRATIVO = itemcc.STEP == 0 ? "-" : itemcc.STEP.ToString();
-                                    break;
-                                case 13://itemcc
-                                    LinhaCalculo.VALOR_REPASSE = itemcc.VALORFORMAT == "" || itemcc.VALORFORMAT == "0,00" ? "-" : itemcc.VALORFORMAT;
-                                    break;
-                                default:
-                                    LinhaCalculo.VALOR_CIVEL = "-";
-                                    LinhaCalculo.VALOR_CRIME = "-";
-                                    LinhaCalculo.VALOR_FAMILIA = "-";
-                                    LinhaCalculo.VALOR_ADMINISTRATIVO = "-";
-                                    LinhaCalculo.VALOR_REPASSE = "-";
-                                    break;
+                                LinhaStepCalculo.VALOR_TOTAL = itemcc.STEP.ToString();
+                                itemcc.STEP = 0;
+                               
                             }
+                            else
+                            {
+                                LinhaStepCalculo.VALOR_TOTAL = "-";
+                            }
+
+                                switch (itemcc.CODNUCLEO)
+                                {
+                                    case 1://CIVEL
+                                        LinhaCalculo.VALOR_CIVEL = itemcc.VALORFORMAT == "" || itemcc.VALORFORMAT == "0,00" ? "-" : itemcc.VALORFORMAT;
+                                        LinhaStepCalculo.VALOR_CIVEL = itemcc.STEP == 0 ? "-" : itemcc.STEP.ToString();
+                                        break;
+
+                                    case 2://CRIME
+                                        LinhaCalculo.VALOR_CRIME = itemcc.VALORFORMAT == "" || itemcc.VALORFORMAT == "0,00" ? "-" : itemcc.VALORFORMAT;
+                                        LinhaStepCalculo.VALOR_CRIME = itemcc.STEP == 0 ? "-" : itemcc.STEP.ToString();
+                                        break;
+
+                                    case 3://FAMILIA
+                                        LinhaCalculo.VALOR_FAMILIA = itemcc.VALORFORMAT == "" || itemcc.VALORFORMAT == "0,00" ? "-" : itemcc.VALORFORMAT;
+                                        LinhaStepCalculo.VALOR_FAMILIA = itemcc.STEP == 0 ? "-" : itemcc.STEP.ToString();
+                                        break;
+
+                                    case 4://ADMINISTRATIVO
+                                        LinhaCalculo.VALOR_ADMINISTRATIVO = itemcc.VALORFORMAT == "" || itemcc.VALORFORMAT == "0,00" ? "-" : itemcc.VALORFORMAT;
+                                        LinhaStepCalculo.VALOR_ADMINISTRATIVO = itemcc.STEP == 0 ? "-" : itemcc.STEP.ToString();
+                                        break;
+                                    case 13://itemcc
+                                        LinhaCalculo.VALOR_REPASSE = itemcc.VALORFORMAT == "" || itemcc.VALORFORMAT == "0,00" ? "-" : itemcc.VALORFORMAT;
+                                        break;
+                                    default:
+                                        LinhaCalculo.VALOR_CIVEL = "-";
+                                        LinhaCalculo.VALOR_CRIME = "-";
+                                        LinhaCalculo.VALOR_FAMILIA = "-";
+                                        LinhaCalculo.VALOR_ADMINISTRATIVO = "-";
+                                        LinhaCalculo.VALOR_REPASSE = "-";
+                                        break;
+                                }
+
 
                         }
 

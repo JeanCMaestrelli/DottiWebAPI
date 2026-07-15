@@ -232,6 +232,7 @@ namespace DottiWebAPI.Repository.Login
                      $"   WHEN CODNUCLEO = 7 THEN 6 " +
                      $"   WHEN CODNUCLEO = 4 THEN 7 " +
                      $"   WHEN CODNUCLEO = 8 THEN 8 " +
+                     $"   WHEN CODNUCLEO = 13 THEN 9 " +
                      $"END, cgerencial, nucleo;";
 
                     var totcentroscusto = connection.Query<Mapa1CentroCustoDTO>(query);
@@ -402,7 +403,8 @@ namespace DottiWebAPI.Repository.Login
                                 WHEN CODNUCLEO = 7 THEN 6
                                 WHEN CODNUCLEO = 4 THEN 7
                                 WHEN CODNUCLEO = 8 THEN 8
-                                WHEN ORIGEM = 'TOTAL' THEN 9
+                                WHEN CODNUCLEO = 13 THEN 9
+                                WHEN ORIGEM = 'TOTAL' THEN 10
                               END,
                               NUCLEO,
                               CODSOCIO;";

@@ -7,6 +7,7 @@ namespace DottiWebAPI.DTOs
         public int CODSOCIO { get; set; }
         public string? NOME { get; set; }
         public string? EMAIL { get; set; }
+        public string? WHATSAPP { get; set; }
         public string? DATAINICIO { get; set; }
         public string? ATIVO { get; set; }
         public int CODUSUARIOCAD { get; set; }

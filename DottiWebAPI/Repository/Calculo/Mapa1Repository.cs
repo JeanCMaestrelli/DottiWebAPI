@@ -326,6 +326,7 @@ namespace DottiWebAPI.Repository.Login
                         WHEN CODNUCLEO = 7 THEN 6 
                         WHEN CODNUCLEO = 4 THEN 7 
                         WHEN CODNUCLEO = 8 THEN 8 
+                        WHEN CODNUCLEO = 13 THEN 9 
                      END, cgerencial, nucleo;";
 
                     var totcentroscusto = connection.Query<Mapa1CentroCustoDTO>(query);
@@ -393,7 +394,8 @@ namespace DottiWebAPI.Repository.Login
                     WHEN CODNUCLEO = 3 THEN 5    
                     WHEN CODNUCLEO = 7 THEN 6    
                     WHEN CODNUCLEO = 4 THEN 7    
-                    WHEN CODNUCLEO = 8 THEN 8 
+                    WHEN CODNUCLEO = 8 THEN 8
+                    WHEN CODNUCLEO = 13 THEN 9
                     END, nucleo,codsocio;";
 
                     var totdistcc = connection.Query<Mapa1DistCCDTO>(query);
@@ -487,7 +489,8 @@ namespace DottiWebAPI.Repository.Login
                     WHEN CODNUCLEO = 3 THEN 5    
                     WHEN CODNUCLEO = 7 THEN 6    
                     WHEN CODNUCLEO = 4 THEN 7    
-                    WHEN CODNUCLEO = 8 THEN 8 
+                    WHEN CODNUCLEO = 8 THEN 8
+                    WHEN CODNUCLEO = 13 THEN 9
                     END, nucleo,codsocio;";
 
                     var totdist2cc = connection.Query<Mapa2DistCCDTO>(query);
@@ -1147,7 +1150,7 @@ namespace DottiWebAPI.Repository.Login
             {
                 try
                 {
-                    auxCalculoMapa.CentrosCusto = notas.Where(x => x.CENTROCUSTO != "13").OrderBy(x => x.CENTROCUSTO).GroupBy(x => x.CENTROCUSTO)
+                    auxCalculoMapa.CentrosCusto = notas.OrderBy(x => x.CENTROCUSTO).GroupBy(x => x.CENTROCUSTO)
                     .Select(g => new AuxCentrosCustoDTO
                     {
                         CODNUCLEO = g.Key,
@@ -1187,7 +1190,7 @@ namespace DottiWebAPI.Repository.Login
 
                     res = connection.Execute(auxCalculoMapa.insertTotais, totais);
 
-                    var CentrosCustoNotasEmitidas = notas.Where(x => x.CENTROCUSTO != "13").GroupBy(x => x.CENTROCUSTO)
+                    var CentrosCustoNotasEmitidas = notas.GroupBy(x => x.CENTROCUSTO)
                         .Select(g => new Mapa1CentroCustoDTO
                         {
                             CODMAPA1 = auxCalculoMapa.CodNovoMapa,
@@ -1200,7 +1203,8 @@ namespace DottiWebAPI.Repository.Login
                         }).OrderBy(y => y.CODNUCLEO)
                         .ToList();
 
-                    var CentrosCustoRepasse = notas.Where(x => x.CENTROCUSTO == "13").GroupBy(x => x.CENTROCUSTO)
+                    //Repasse agora e um nucleo nao mais uma conta gerencial
+                    /*var CentrosCustoRepasse = notas.Where(x => x.CENTROCUSTO == "13").GroupBy(x => x.CENTROCUSTO)
                        .Select(g => new Mapa1CentroCustoDTO
                        {
                            VALOR = g.Sum(x => Convert.ToDecimal(x.VALORCC, CultureInfo.InvariantCulture)),
@@ -1218,7 +1222,7 @@ namespace DottiWebAPI.Repository.Login
                             NucleoCivel.VALOR += item.VALOR;
                             NucleoCivel.PORCENT += item.PORCENT;
                         }
-                    }
+                    }*/
 
 
                     res = connection.Execute(auxCalculoMapa.insertCcusto, CentrosCustoNotasEmitidas);
@@ -1226,7 +1230,7 @@ namespace DottiWebAPI.Repository.Login
 
                     auxCalculoMapa.lstNotasEmitidas = notas;
                     auxCalculoMapa.TotalNotasEmitidas = TotalNotasEmitidas;
-                    auxCalculoMapa.TotalNotasEmitidasSemRepasse = notas.Where(x => x.CENTROCUSTO != "13").Sum(x => Convert.ToDecimal(x.VALORCC, CultureInfo.InvariantCulture));
+                    //auxCalculoMapa.TotalNotasEmitidasSemRepasse = notas.Where(x => x.CENTROCUSTO != "13").Sum(x => Convert.ToDecimal(x.VALORCC, CultureInfo.InvariantCulture));
                     auxCalculoMapa.CentrosCustoNotasEmitidas = CentrosCustoNotasEmitidas;
 
                     return new ResponseDtoWithData<Mapa1CentroCustoDTO>
@@ -1263,9 +1267,9 @@ namespace DottiWebAPI.Repository.Login
             {
                 try
                 {
-                    var TotalNotasBloqueadas = lstNotasBloqueadas.Where(x => x.CENTROCUSTO != "13").Sum(x => Convert.ToDecimal(x.VALORCC, CultureInfo.InvariantCulture));
+                    var TotalNotasBloqueadas = lstNotasBloqueadas.Sum(x => Convert.ToDecimal(x.VALORCC, CultureInfo.InvariantCulture));
 
-                    var CentrosCustoNotasBloqueadas = lstNotasBloqueadas.Where(x => x.CENTROCUSTO != "13").GroupBy(x => x.CENTROCUSTO)
+                    var CentrosCustoNotasBloqueadas = lstNotasBloqueadas.GroupBy(x => x.CENTROCUSTO)
                     .Select(g => new Mapa1CentroCustoDTO
                     {
                         CODMAPA1 = auxCalculoMapa.CodNovoMapa,
@@ -1326,9 +1330,9 @@ namespace DottiWebAPI.Repository.Login
 
                 try
                 {
-                    var TotalNotasLiberadas = lstNotasLiberadas.Where(x => x.CENTROCUSTO != "13").Sum(x => Convert.ToDecimal(x.VALORCC, CultureInfo.InvariantCulture));
+                    var TotalNotasLiberadas = lstNotasLiberadas.Sum(x => Convert.ToDecimal(x.VALORCC, CultureInfo.InvariantCulture));
 
-                    var CentrosCustoNotasLiberadas = lstNotasLiberadas.Where(x => x.CENTROCUSTO != "13").GroupBy(x => x.CENTROCUSTO)
+                    var CentrosCustoNotasLiberadas = lstNotasLiberadas.GroupBy(x => x.CENTROCUSTO)
                     .Select(g => new Mapa1CentroCustoDTO
                     {
                         CODMAPA1 = auxCalculoMapa.CodNovoMapa,
@@ -1455,80 +1459,80 @@ namespace DottiWebAPI.Repository.Login
                 try
                 {
                     auxCalculoMapa.lstImpostos = connection.Query<ImpostosDTO>(auxCalculoMapa.queryImpostos).ToList();
+                    auxCalculoMapa.TotalRepasse = auxCalculoMapa.lstNotasEmitidas.Where(x => x.CENTROCUSTO == "13").Sum(x => Convert.ToDecimal(x.VALORCC, CultureInfo.InvariantCulture));
+                    /*//auxCalculoMapa.CentrosCustoRepasse = auxCalculoMapa.lstNotasEmitidas.Where(x => x.CENTROCUSTO == "13").GroupBy(x => x.CENTROCUSTO)
+                    //            .Select(g => new Mapa1CentroCustoDTO
+                    //            {
+                    //                CODMAPA1 = auxCalculoMapa.CodNovoMapa,
+                    //                CGERENCIAL = "1.4",
+                    //                CODNUCLEO = "1",
+                    //                NUCLEO = g.FirstOrDefault()?.DESCRICAOCC ?? "SEM DESCRIÇÃO",
+                    //                VALOR = g.Sum(x => Convert.ToDecimal(x.VALORCC, CultureInfo.InvariantCulture)),
+                    //                PORCENT = Decimal.Round((g.Sum(x => Convert.ToDecimal(x.VALORCC, CultureInfo.InvariantCulture)) * 100) / auxCalculoMapa.TotalNotasEmitidas, 14),
+                    //                //Registros = g.ToList() // Lista de registros do grupo
+                    //            }).OrderBy(y => y.CODNUCLEO)
+                    //            .ToList();
 
-                    auxCalculoMapa.CentrosCustoRepasse = auxCalculoMapa.lstNotasEmitidas.Where(x => x.CENTROCUSTO == "13").GroupBy(x => x.CENTROCUSTO)
-                                .Select(g => new Mapa1CentroCustoDTO
-                                {
-                                    CODMAPA1 = auxCalculoMapa.CodNovoMapa,
-                                    CGERENCIAL = "1.4",
-                                    CODNUCLEO = "1",
-                                    NUCLEO = g.FirstOrDefault()?.DESCRICAOCC ?? "SEM DESCRIÇÃO",
-                                    VALOR = g.Sum(x => Convert.ToDecimal(x.VALORCC, CultureInfo.InvariantCulture)),
-                                    PORCENT = Decimal.Round((g.Sum(x => Convert.ToDecimal(x.VALORCC, CultureInfo.InvariantCulture)) * 100) / auxCalculoMapa.TotalNotasEmitidas, 14),
-                                    //Registros = g.ToList() // Lista de registros do grupo
-                                }).OrderBy(y => y.CODNUCLEO)
-                                .ToList();
+                    //decimal VRepasse = 0;
+                    //decimal tribret = 0;
 
-                    decimal VRepasse = 0;
-                    decimal tribret = 0;
+                    //var itemEspecifico = auxCalculoMapa.CentrosCustoNotasEmitidas.FirstOrDefault(c => c.CODNUCLEO == "1");
+                    //if (itemEspecifico != null && auxCalculoMapa.CentrosCustoRepasse.Count() > 0)
+                    //{
 
-                    var itemEspecifico = auxCalculoMapa.CentrosCustoNotasEmitidas.FirstOrDefault(c => c.CODNUCLEO == "1");
-                    if (itemEspecifico != null && auxCalculoMapa.CentrosCustoRepasse.Count() > 0)
-                    {
+                    //    VRepasse = auxCalculoMapa.CentrosCustoRepasse.Sum(x => Convert.ToDecimal(x.VALOR, CultureInfo.InvariantCulture));
+                    //    var totais = new Mapa1TotaisDTO
+                    //    {
+                    //        CODMAPA1 = auxCalculoMapa.CodNovoMapa,
+                    //        CGERENCIAL = "1.4",
+                    //        TOTAIS = VRepasse
+                    //    };
 
-                        VRepasse = auxCalculoMapa.CentrosCustoRepasse.Sum(x => Convert.ToDecimal(x.VALOR, CultureInfo.InvariantCulture));
-                        var totais = new Mapa1TotaisDTO
-                        {
-                            CODMAPA1 = auxCalculoMapa.CodNovoMapa,
-                            CGERENCIAL = "1.4",
-                            TOTAIS = VRepasse
-                        };
+                    //    var rep = connection.Execute(auxCalculoMapa.insertTotais, totais);
 
-                        var rep = connection.Execute(auxCalculoMapa.insertTotais, totais);
+                    //    var repasseCC = new Mapa1CentroCustoDTO
+                    //    {
+                    //        CODMAPA1 = auxCalculoMapa.CodNovoMapa,
+                    //        CGERENCIAL = "1.4",
+                    //        CODNUCLEO = itemEspecifico.CODNUCLEO,
+                    //        NUCLEO = itemEspecifico.NUCLEO ?? "SEM DESCRIÇÃO",
+                    //        VALOR = VRepasse,
+                    //        PORCENT = 0,
+                    //        //Registros = g.ToList() // Lista de registros do grupo
+                    //    };
 
-                        var repasseCC = new Mapa1CentroCustoDTO
-                        {
-                            CODMAPA1 = auxCalculoMapa.CodNovoMapa,
-                            CGERENCIAL = "1.4",
-                            CODNUCLEO = itemEspecifico.CODNUCLEO,
-                            NUCLEO = itemEspecifico.NUCLEO ?? "SEM DESCRIÇÃO",
-                            VALOR = VRepasse,
-                            PORCENT = 0,
-                            //Registros = g.ToList() // Lista de registros do grupo
-                        };
+                    //    rep = connection.Execute(auxCalculoMapa.insertCcusto, repasseCC);
 
-                        rep = connection.Execute(auxCalculoMapa.insertCcusto, repasseCC);
+                    //    var RepasseAliquotas = auxCalculoMapa.lstImpostos.Where(x => x.RECEITAS == false && x.REPASSE == true && x.FUNDO == false);
+                    //    var totAliq = RepasseAliquotas.Sum(x => Convert.ToDecimal(x.ALIQUOTA, CultureInfo.InvariantCulture));
 
-                        var RepasseAliquotas = auxCalculoMapa.lstImpostos.Where(x => x.RECEITAS == false && x.REPASSE == true && x.FUNDO == false);
-                        var totAliq = RepasseAliquotas.Sum(x => Convert.ToDecimal(x.ALIQUOTA, CultureInfo.InvariantCulture));
+                    //    tribret = VRepasse * (totAliq / 100);
+                    //    totais = new Mapa1TotaisDTO
+                    //    {
+                    //        CODMAPA1 = auxCalculoMapa.CodNovoMapa,
+                    //        CGERENCIAL = "1.5",
+                    //        TOTAIS = tribret
+                    //    };
 
-                        tribret = VRepasse * (totAliq / 100);
-                        totais = new Mapa1TotaisDTO
-                        {
-                            CODMAPA1 = auxCalculoMapa.CodNovoMapa,
-                            CGERENCIAL = "1.5",
-                            TOTAIS = tribret
-                        };
+                    //    rep = connection.Execute(auxCalculoMapa.insertTotais, totais);
 
-                        rep = connection.Execute(auxCalculoMapa.insertTotais, totais);
+                    //    repasseCC = new Mapa1CentroCustoDTO
+                    //    {
+                    //        CODMAPA1 = auxCalculoMapa.CodNovoMapa,
+                    //        CGERENCIAL = "1.5",
+                    //        CODNUCLEO = itemEspecifico.CODNUCLEO,
+                    //        NUCLEO = itemEspecifico.NUCLEO ?? "SEM DESCRIÇÃO",
+                    //        VALOR = tribret,
+                    //        PORCENT = 0,
+                    //        //Registros = g.ToList() // Lista de registros do grupo
+                    //    };
 
-                        repasseCC = new Mapa1CentroCustoDTO
-                        {
-                            CODMAPA1 = auxCalculoMapa.CodNovoMapa,
-                            CGERENCIAL = "1.5",
-                            CODNUCLEO = itemEspecifico.CODNUCLEO,
-                            NUCLEO = itemEspecifico.NUCLEO ?? "SEM DESCRIÇÃO",
-                            VALOR = tribret,
-                            PORCENT = 0,
-                            //Registros = g.ToList() // Lista de registros do grupo
-                        };
+                    //    rep = connection.Execute(auxCalculoMapa.insertCcusto, repasseCC);
 
-                        rep = connection.Execute(auxCalculoMapa.insertCcusto, repasseCC);
+                    //    auxCalculoMapa.TotalRepasse = VRepasse;
+                    //    auxCalculoMapa.ImpostosSobreRepasse = tribret;
 
-                        auxCalculoMapa.TotalRepasse = VRepasse;
-                        auxCalculoMapa.ImpostosSobreRepasse = tribret;
-
-                    }
+                    //}*/
 
                     return new ResponseDtoWithData<Mapa1CentroCustoDTO>
                     {
@@ -1627,7 +1631,7 @@ namespace DottiWebAPI.Repository.Login
                 try
                 {
                     var TotalBaseCalcImpostosLiq = (auxCalculoMapa.TotalNotasEmitidas + auxCalculoMapa.TotalNotasLiberadas + auxCalculoMapa.TotalOutrasReceitas + 
-                        auxCalculoMapa.ImpostosSobreRepasse - auxCalculoMapa.TotalNotasBloqueadas - auxCalculoMapa.TotalRepasse);
+                        auxCalculoMapa.ImpostosSobreRepasse - auxCalculoMapa.TotalNotasBloqueadas);
 
                     var totais = new Mapa1TotaisDTO
                     {
@@ -1968,7 +1972,7 @@ namespace DottiWebAPI.Repository.Login
 
                     auxCalculoMapa.TotalReceitaLiquida = totReceitaLiquida;
                     auxCalculoMapa.CentrosCustoReceitaLiquida = totaisRecLiqCCusto;
-
+                    auxCalculoMapa.RepasseLiquido = totaisRecLiqCCusto.Where(x => x.CODNUCLEO == "13").FirstOrDefault().VALOR;
 
                     return new ResponseDtoWithData<Mapa1CentroCustoDTO>
                     {
@@ -2014,7 +2018,6 @@ namespace DottiWebAPI.Repository.Login
                     var totais = new Mapa1TotaisDTO();
                     var CalcReceitaTotal = auxCalculo.TotalNotasEmitidas;
                     var BaseImpostosLiq = auxCalculoMapa.CentrosCustoNotasEmitidasLiq;
-                    
 
                     var totContasPagar = lstContasPagar.Sum(x => Convert.ToDecimal(x.VBRUTO, CultureInfo.InvariantCulture));
 
@@ -2031,7 +2034,28 @@ namespace DottiWebAPI.Repository.Login
 
                     var totaisCustoTotCCusto = new List<Mapa1CentroCustoDTO>();
 
-                    foreach (var centros in auxCalculoMapa.CentrosCusto)
+                    foreach (var centros in auxCalculoMapa.CentrosCusto.Where(x => x.CODNUCLEO != "13"))
+                    {
+                        foreach (var bimp in BaseImpostosLiq.Where(x => x.CODNUCLEO == centros.CODNUCLEO).ToList())
+                        {
+                            var vrat = decimal.Round(((totContasPagar / (auxCalculoMapa.TotalReceitaBruta - auxCalculoMapa.TotalRepasse)) * bimp.VALOR), 14);
+                            var calculo = new Mapa1CentroCustoDTO
+                            {
+                                CODMAPA1 = auxCalculoMapa.CodNovoMapa,
+                                CGERENCIAL = "4.1",
+                                CODNUCLEO = centros.CODNUCLEO,
+                                NUCLEO = centros.NUCLEO ?? "SEM DESCRIÇÃO",
+                                PORCENT = totContasPagar <= 0 ? 0 : decimal.Round((vrat * 100) / totContasPagar, 14),
+                                VALOR = vrat,
+                            };
+
+                            totaisCustoTotCCusto.Add(calculo);
+                        }
+                    }
+
+
+                    //forma antiga de calculo das despesas por nucleo usando porcentagem.
+                    /*foreach (var centros in auxCalculoMapa.CentrosCusto.Where(x => x.CODNUCLEO != "13"))
                     {
                         foreach (var bimp in BaseImpostosLiq.Where(x => x.CODNUCLEO == centros.CODNUCLEO).ToList())
                         {
@@ -2048,7 +2072,7 @@ namespace DottiWebAPI.Repository.Login
 
                             totaisCustoTotCCusto.Add(calculo);
                         }
-                    }
+                    }*/
 
                     res = connection.Execute(auxCalculoMapa.insertCcusto, totaisCustoTotCCusto);
 
@@ -2060,7 +2084,7 @@ namespace DottiWebAPI.Repository.Login
 
                     var lstOutrasReceitasCC = new List<Mapa1CentroCustoDTO>();
 
-                    foreach (var centros in auxCalculoMapa.CentrosCusto)
+                    foreach (var centros in auxCalculoMapa.CentrosCusto.Where(x => x.CODNUCLEO != "13"))
                     {
                         var receita = auxCalculoMapa.OutrasReceitas.Where(x => x.CODNUCLEO == centros.CODNUCLEO && (x.CGERENCIAL == "4" || x.CGERENCIAL.StartsWith("4."))).ToList();
                         if (receita.Count() > 0)
@@ -2101,7 +2125,7 @@ namespace DottiWebAPI.Repository.Login
 
                     //*********************
 
-                    //totContasPagar = totContasPagar + totOutrasReceitas;
+
 
                     totais = new Mapa1TotaisDTO
                     {
@@ -2114,7 +2138,7 @@ namespace DottiWebAPI.Repository.Login
 
                     totaisCustoTotCCusto = new List<Mapa1CentroCustoDTO>();
 
-                    foreach (var centros in auxCalculoMapa.CentrosCusto)
+                    foreach (var centros in auxCalculoMapa.CentrosCusto.Where(x => x.CODNUCLEO != "13"))
                     {
                         foreach (var bimp in BaseImpostosLiq.Where(x => x.CODNUCLEO == centros.CODNUCLEO).ToList())
                         {
@@ -2126,7 +2150,7 @@ namespace DottiWebAPI.Repository.Login
                                 otr = otreceita.Sum(x => x.VALOR);
                             }
 
-                            var vrat = decimal.Round(totContasPagar * (bimp.PORCENT / 100), 14);
+                            var vrat = decimal.Round(((totContasPagar / (auxCalculoMapa.TotalReceitaBruta - auxCalculoMapa.TotalRepasse)) * bimp.VALOR), 14);
                             vrat = vrat + otr;
 
                             var calculo = new Mapa1CentroCustoDTO
@@ -2178,10 +2202,9 @@ namespace DottiWebAPI.Repository.Login
                 {
                     var totContasPagar = auxCalculoMapa.TotalContasPagar;
                     var totReceitaLiquida = auxCalculoMapa.TotalReceitaLiquida;
-                    var totResLiquido = totReceitaLiquida - totContasPagar;
+                    var totResLiquido = totReceitaLiquida - totContasPagar - auxCalculoMapa.RepasseLiquido;
                     var totaisRecLiqCCusto = auxCalculoMapa.CentrosCustoReceitaLiquida;
                     var totaisCustoTotCCusto = auxCalculoMapa.TotalContasPagarCentrosCusto;
-
 
                     var totais = new Mapa1TotaisDTO
                     {
@@ -2192,7 +2215,7 @@ namespace DottiWebAPI.Repository.Login
 
                     var totaisResLiqCCusto = new List<Mapa1CentroCustoDTO>();
 
-                    foreach (var centros in auxCalculoMapa.CentrosCusto)
+                    foreach (var centros in auxCalculoMapa.CentrosCusto.Where(x => x.CODNUCLEO != "13"))
                     {
                         var recLiq = totaisRecLiqCCusto.Where(x => x.CODNUCLEO == centros.CODNUCLEO).FirstOrDefault().VALOR;
                         var custo = totaisCustoTotCCusto.Where(x => x.CODNUCLEO == centros.CODNUCLEO).FirstOrDefault().VALOR;
@@ -2280,7 +2303,7 @@ namespace DottiWebAPI.Repository.Login
 
                     var totFundosReservaCCusto = new List<Mapa1CentroCustoDTO>();
 
-                    foreach (var centros in auxCalculoMapa.CentrosCusto)
+                    foreach (var centros in auxCalculoMapa.CentrosCusto.Where(x => x.CODNUCLEO != "13"))
                     {
                         var resLiqNucleo = totaisResLiqCCusto.Where(x => x.CODNUCLEO == centros.CODNUCLEO).FirstOrDefault().VALOR;
 
@@ -2384,7 +2407,7 @@ namespace DottiWebAPI.Repository.Login
 
                         Dist.Add(dist);
 
-                        foreach (var centros in auxCalculoMapa.CentrosCusto)
+                        foreach (var centros in auxCalculoMapa.CentrosCusto.Where(x => x.CODNUCLEO != "13"))
                         {
 
                             var calculo = new Mapa1DistCCDTO
@@ -2452,7 +2475,7 @@ namespace DottiWebAPI.Repository.Login
                             PARTIC = porcent
                         };
 
-                        foreach (var centros in auxCalculoMapa.CentrosCusto)
+                        foreach (var centros in auxCalculoMapa.CentrosCusto.Where(x => x.CODNUCLEO != "13"))
                         {
                             var resLiq = auxCalculoMapa.CentrosCustoResultadoLiquido.Where(x => x.CODNUCLEO == centros.CODNUCLEO).FirstOrDefault().VALOR;
                             var custo = auxCalculoMapa.CentrosCustoFundoReservaGestaoAluguel.Where(x => x.CODNUCLEO == centros.CODNUCLEO).FirstOrDefault().VALOR;
@@ -2526,7 +2549,7 @@ namespace DottiWebAPI.Repository.Login
 
                     var CentrosCustoResultadoLiquidoDistribuir = new List<Mapa1CentroCustoDTO>();
 
-                    foreach (var centros in auxCalculoMapa.CentrosCusto)
+                    foreach (var centros in auxCalculoMapa.CentrosCusto.Where(x => x.CODNUCLEO != "13"))
                     {
                         var resLiq = auxCalculoMapa.CentrosCustoResultadoLiquido
                             .Where(x => x.CODNUCLEO == centros.CODNUCLEO).FirstOrDefault().VALOR;
@@ -2598,7 +2621,7 @@ namespace DottiWebAPI.Repository.Login
 
                     var CalcularTotalDistribuirFundoComum = new List<Mapa1CentroCustoDTO>();
 
-                    foreach (var centros in auxCalculoMapa.CentrosCusto)
+                    foreach (var centros in auxCalculoMapa.CentrosCusto.Where(x => x.CODNUCLEO != "13"))
                     {
                         var resDistFc = auxCalculoMapa.CentrosCustoResultadoLiquidoDistribuir
                             .Where(x => x.CODNUCLEO == centros.CODNUCLEO).FirstOrDefault().VALOR;
@@ -2663,7 +2686,7 @@ namespace DottiWebAPI.Repository.Login
 
                     var CalcularTotalDistribuirNucleos = new List<Mapa1CentroCustoDTO>();
 
-                    foreach (var centros in auxCalculoMapa.CentrosCusto)
+                    foreach (var centros in auxCalculoMapa.CentrosCusto.Where(x => x.CODNUCLEO != "13"))
                     {
                         var resDistNucleos = auxCalculoMapa.CentrosCustoResultadoLiquidoDistribuir
                             .Where(x => x.CODNUCLEO == centros.CODNUCLEO).FirstOrDefault().VALOR;
@@ -2766,7 +2789,7 @@ namespace DottiWebAPI.Repository.Login
 
                         Dist.Add(dist);
 
-                        foreach (var centros in auxCalculoMapa.CentrosCusto)
+                        foreach (var centros in auxCalculoMapa.CentrosCusto.Where(x => x.CODNUCLEO != "13"))
                         {
                             var resDistSocio = auxCalculoMapa.CentrosCustoTotalDistribuirFundoComum.Where(x => x.CODNUCLEO == centros.CODNUCLEO).FirstOrDefault().VALOR;
 
@@ -2865,7 +2888,7 @@ namespace DottiWebAPI.Repository.Login
 
                     foreach (var socios in lstSociosGroup)
                     {
-                        foreach (var centros in auxCalculoMapa.CentrosCusto)
+                        foreach (var centros in auxCalculoMapa.CentrosCusto.Where(x => x.CODNUCLEO != "13"))
                         {
                             var SocioNucleo = lstDistSociosNucleos
                                         .Where(x => x.CODSOCIO == socios.CODSOCIO &&

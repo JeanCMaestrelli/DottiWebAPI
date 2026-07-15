@@ -1,5 +1,4 @@
-﻿
-using AutoMapper;
+﻿using AutoMapper;
 using Dapper;
 using DocumentFormat.OpenXml.Spreadsheet;
 using DottiWebAPI.Context;
@@ -12,6 +11,7 @@ using MySql.Data.MySqlClient;
 using MySqlX.XDevAPI.Common;
 using System.Collections.Generic;
 using System.Data;
+using System.Globalization;
 using System.Text;
 using System.Transactions;
 
@@ -476,5 +476,150 @@ namespace DottiWebAPI.Repository.Login
             }
         }
 
+        public ResponseDto UpdateContasReceber(CReceberDTO conta)
+        {
+            using (var connectionSQL = _context.CreateConnection())
+            {
+                try
+                {
+                    var emissaoNf = ParseDate(conta.EMISSAONF);
+                    var dtLancamento = ParseDate(conta.DTLANCAMENTO);
+                    var dtVencimento = ParseDate(conta.DTVENCIMENTO);
+                    var dtBaixa = ParseDate(conta.DTBAIXA);
+                    var dtCriacao = ParseDate(conta.DTCRIACAO);
+
+                    var query = @"
+                UPDATE HCRECEBER
+                SET
+                    DELETED = @DELETED,
+                    EXCLUIRCALCULO = @EXCLUIRCALCULO,
+                    NF = @NF,
+                    TITULO = @TITULO,
+                    EMISSAONF = @EMISSAONF,
+                    DTLANCAMENTO = @DTLANCAMENTO,
+                    CLIENTE = @CLIENTE,
+                    DTVENCIMENTO = @DTVENCIMENTO,
+                    DTBAIXA = @DTBAIXA,
+                    DOCUMENTO = @DOCUMENTO,
+                    CONTA_DRE = @CONTADRE,
+                    COMPLEMENTO = @COMPLEMENTO,
+                    VBRUTO = @VBRUTO,
+                    VALOR = @VALOR,
+                    CENTROCUSTO = @CENTROCUSTO,
+                    PORCCENTROCUSTO = @PORCCENTROCUSTO,
+                    DESCRICAOCC = @DESCRICAOCC,
+                    VALORCC = @VALORCC,
+                    FPAGAMENTO = @FPAGAMENTO,
+                    CANCELADO = @CANCELADO,
+                    MOTIVOCANC = @MOTIVOCANC,
+                    DTCRIACAO = @DTCRIACAO,
+                    CODUSUARIOCAD = @CODUSUARIOCAD
+                WHERE ID = @ID;";
+
+                    var param = new
+                    {
+                        conta.ID,
+                        conta.DELETED,
+                        conta.EXCLUIRCALCULO,
+                        conta.NF,
+                        conta.TITULO,
+                        EMISSAONF = emissaoNf,
+                        DTLANCAMENTO = dtLancamento,
+                        conta.CLIENTE,
+                        DTVENCIMENTO = dtVencimento,
+                        DTBAIXA = dtBaixa,
+                        conta.DOCUMENTO,
+                        conta.CONTADRE,
+                        conta.COMPLEMENTO,
+                        VBRUTO = ParseDecimal(conta.VBRUTO),
+                        VALOR = ParseDecimal(conta.VALOR),
+                        conta.CENTROCUSTO,
+                        PORCCENTROCUSTO = conta.PORCCENTROCUSTO,
+                        conta.DESCRICAOCC,
+                        VALORCC = ParseDecimal(conta.VALORCC),
+                        conta.FPAGAMENTO,
+                        conta.CANCELADO,
+                        conta.MOTIVOCANC,
+                        DTCRIACAO = dtCriacao,
+                        conta.CODUSUARIOCAD
+                    };
+
+                    var res = connectionSQL.Execute(query, param);
+
+                    if (res == 0)
+                    {
+                        return new ResponseDto
+                        {
+                            IsOk = false,
+                            Error = "Registro não encontrado para atualização."
+                        };
+                    }
+
+                    return new ResponseDto
+                    {
+                        IsOk = true
+                    };
+                }
+                catch (Exception ex)
+                {
+                    return new ResponseDto
+                    {
+                        IsOk = false,
+                        Error = ex.Message
+                    };
+                }
+                finally
+                {
+                    connectionSQL.Close();
+                    connectionSQL.Dispose();
+                }
+            }
+        }
+
+        private static DateTime? ParseDate(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return null;
+            }
+
+            if (DateTime.TryParseExact(
+                value,
+                "dd/MM/yyyy",
+                new CultureInfo("pt-BR"),
+                DateTimeStyles.None,
+                out var result))
+            {
+                return result;
+            }
+
+            if (DateTime.TryParse(value, out result))
+            {
+                return result;
+            }
+
+            return null;
+        }
+
+        private static decimal? ParseDecimal(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return null;
+            }
+
+            if (decimal.TryParse(value, NumberStyles.Any, new CultureInfo("pt-BR"), out var ptBr))
+            {
+                return ptBr;
+            }
+
+            var normalized = value.Replace(".", "").Replace(",", ".");
+            if (decimal.TryParse(normalized, NumberStyles.Any, CultureInfo.InvariantCulture, out var invariant))
+            {
+                return invariant;
+            }
+
+            return null;
+        }
     }
 }

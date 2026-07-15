@@ -48,6 +48,7 @@ builder.Services.AddSingleton<ConfigToken>();
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddSingleton<DapperContext>();
 builder.Services.AddScoped<PdfService>();
+builder.Services.AddScoped<WhatsappService>();
 
 
 builder.Services.AddScoped<LookupsInterface, LookupsRepository>();
