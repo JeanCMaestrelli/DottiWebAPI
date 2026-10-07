@@ -278,7 +278,7 @@ namespace DottiWebAPI.Controllers
                 whats = Socios.Data.FirstOrDefault()?.WHATSAPP;
                 if(string.IsNullOrEmpty(whats))
                 {
-                    return BadRequest(new { message = "Whatsapp não cadastrado para o sócio." });
+                    return BadRequest(new { message = $"Whatsapp não cadastrado para o sócio {Socios.Data.FirstOrDefault()?.NOME}." });
                 }
             }
             else

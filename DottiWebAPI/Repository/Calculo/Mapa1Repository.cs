@@ -2038,7 +2038,8 @@ namespace DottiWebAPI.Repository.Login
                     {
                         foreach (var bimp in BaseImpostosLiq.Where(x => x.CODNUCLEO == centros.CODNUCLEO).ToList())
                         {
-                            var vrat = decimal.Round(((totContasPagar / (auxCalculoMapa.TotalReceitaBruta - auxCalculoMapa.TotalRepasse)) * bimp.VALOR), 14);
+                            var repasseBloqueio = BaseImpostosLiq.FirstOrDefault(x => x.CODNUCLEO == "13") ?? new Mapa1CentroCustoDTO();
+                            var vrat = decimal.Round(((totContasPagar / (auxCalculoMapa.TotalReceitaBruta - repasseBloqueio.VALOR)) * bimp.VALOR),14);
                             var calculo = new Mapa1CentroCustoDTO
                             {
                                 CODMAPA1 = auxCalculoMapa.CodNovoMapa,
@@ -2142,6 +2143,7 @@ namespace DottiWebAPI.Repository.Login
                     {
                         foreach (var bimp in BaseImpostosLiq.Where(x => x.CODNUCLEO == centros.CODNUCLEO).ToList())
                         {
+                            var repasseBloqueio = BaseImpostosLiq.FirstOrDefault(x => x.CODNUCLEO == "13") ?? new Mapa1CentroCustoDTO();
                             decimal otr = 0;
                             var otreceita = lstOutrasReceitasCC.Where(x => x.CODNUCLEO == centros.CODNUCLEO && (x.CGERENCIAL == "4" || x.CGERENCIAL.StartsWith("4."))).ToList();
 
@@ -2150,7 +2152,7 @@ namespace DottiWebAPI.Repository.Login
                                 otr = otreceita.Sum(x => x.VALOR);
                             }
 
-                            var vrat = decimal.Round(((totContasPagar / (auxCalculoMapa.TotalReceitaBruta - auxCalculoMapa.TotalRepasse)) * bimp.VALOR), 14);
+                            var vrat = decimal.Round(((totContasPagar / (auxCalculoMapa.TotalReceitaBruta - repasseBloqueio.VALOR)) * bimp.VALOR), 14);
                             vrat = vrat + otr;
 
                             var calculo = new Mapa1CentroCustoDTO
