@@ -1436,7 +1436,7 @@ namespace DottiWebAPI.Controllers
 
                         if (g.Key != "0")
                         {
-                            percentIR = Helper.BuscarPercentualIR(valorTotal);
+                            percentIR = HistoricoRetencaoIR.BuscarPercentual(valorTotal, Mapa1.Data?.FirstOrDefault()?.MAPA1);
                             if (percentIR > 0)
                             {
                                 valorIR = (valorTotal * (percentIR / 100));

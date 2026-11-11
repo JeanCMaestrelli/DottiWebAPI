@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" ReportInfo.Created="05/03/2025 17:28:25" ReportInfo.Modified="07/08/2026 13:36:29" ReportInfo.CreatorVersion="2025.2.0.0">
+<Report ScriptLanguage="CSharp" ReportInfo.Created="05/03/2025 17:28:25" ReportInfo.Modified="11/10/2026 20:00:25" ReportInfo.CreatorVersion="2025.2.0.0">
   <Dictionary>
     <BusinessObjectDataSource Name="LstAnual" ReferenceName="LstAnual" DataType="System.Collections.Generic.List`1[[DottiWebAPI.DTOs.RelatorioMapaPdfDTO, DottiWebAPI, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]" Enabled="true">
       <Column Name="CGERENCIAL" DataType="System.String"/>
@@ -21,7 +21,7 @@
     </BusinessObjectDataSource>
     <Relation Name="LstSocios_PARTICIPACAO" ParentDataSource="null" ChildDataSource="null" ParentColumns="CODSOCIO" ChildColumns="CODSOCIO" Enabled="true"/>
     <Relation Name="LstSocios_LstPartic2" ParentDataSource="null" ChildDataSource="null" ParentColumns="CODSOCIO" ChildColumns="CODSOCIO" Enabled="true"/>
-    <Parameter Name="Periodo" DataType="System.String" AsString="06/2026"/>
+    <Parameter Name="Periodo" DataType="System.String" AsString="10/2026"/>
     <Parameter Name="Descricao" DataType="System.String" AsString="RECEITA ANUAL"/>
   </Dictionary>
   <ReportPage Name="Page4" RawPaperSize="9" LeftMargin="5" TopMargin="5" RightMargin="5" BottomMargin="5" Watermark.Font="Arial, 60pt">

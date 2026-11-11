@@ -278,7 +278,7 @@ namespace DottiWebAPI.Repository.Login
                     string query = $"select CODIGO, " +
                         $"FORMAT(DTINICIAL, 'dd/MM/yyyy') AS DTINICIAL, " +
                         $"FORMAT(DTFINAL, 'dd/MM/yyyy') AS DTFINAL, " +
-                        $"CODUSUARIOCAD, DTCRIACAO, CODUSUARIOALT, DTALTERACAO " +
+                        $"CODUSUARIOCAD, DTCRIACAO, CODUSUARIOALT, DTALTERACAO, FECHADO, IR_FAIXAS, IR_FAIXAS_ESTIMADAS " +
                         $"from MAPA1 where CODIGO = '{codigo}';";
 
                     var mapa1 = connection.Query<Mapa1DTO>(query);
@@ -610,27 +610,41 @@ namespace DottiWebAPI.Repository.Login
             {
                 try
                 {
+                    connection.Open();
+                    using var transaction = connection.BeginTransaction(IsolationLevel.Serializable);
+                    var dataFechamento = DateTime.Now;
+                    var faixas = connection.QuerySingle<string>(
+                        "SELECT (SELECT CODPROVISAO, VALOR, PERCENTUAL, DATA FROM CPROVISOESVALORES WITH (HOLDLOCK) " +
+                        "WHERE DATA <= @DataReferencia ORDER BY DATA, VALOR, CODPROVISAO FOR JSON PATH)",
+                        new { DataReferencia = dataFechamento.Date }, transaction);
                     var query = "update MAPA1 set " +
                         "FECHADO = @FECHADO," +
                         "ESCOLHIDO = @ESCOLHIDO," +
+                        "IR_FAIXAS = @IR_FAIXAS," +
+                        "IR_FAIXAS_ESTIMADAS = 0," +
                         "CODUSUARIOALT = @CODUSUARIOALT," +
                         "DTALTERACAO =  @DTALTERACAO " +
-                        "where  CODIGO = @CODIGO";
+                        "where CODIGO = @CODIGO AND FECHADO = 0";
 
                     var tipo = new
                     {
                         CODIGO = Mapa1.CODIGO,
                         FECHADO = true,
                         ESCOLHIDO = true,
+                        IR_FAIXAS = faixas,
                         CODUSUARIOALT = Mapa1.CODUSUARIOALT,
-                        DTALTERACAO = DateTime.Now,
+                        DTALTERACAO = dataFechamento,
                     };
 
-                    var result = connection.Execute(query, tipo);
+                    var result = connection.Execute(query, tipo, transaction);
+                    if (result != 1)
+                        return new ResponseDto { IsOk = false, Error = "Mapa não encontrado ou já está fechado." };
 
                     query = "update MAPA1 set " +
                         "FECHADO = @FECHADO," +
                         "ESCOLHIDO = @ESCOLHIDO," +
+                        "IR_FAIXAS = CASE WHEN FECHADO = 0 OR IR_FAIXAS IS NULL THEN @IR_FAIXAS ELSE IR_FAIXAS END," +
+                        "IR_FAIXAS_ESTIMADAS = CASE WHEN FECHADO = 0 THEN 0 WHEN IR_FAIXAS IS NULL THEN 1 ELSE IR_FAIXAS_ESTIMADAS END," +
                         "CODUSUARIOALT = @CODUSUARIOALT," +
                         "DTALTERACAO =  @DTALTERACAO " +
                         "where  DTINICIAL >= @DTINICIAL AND DTFINAL < @DTFINAL and CODIGO <> @CODIGO";
@@ -640,13 +654,16 @@ namespace DottiWebAPI.Repository.Login
                         CODIGO = Mapa1.CODIGO,
                         FECHADO = true,
                         ESCOLHIDO = false,
+                        IR_FAIXAS = faixas,
                         DTINICIAL = Convert.ToDateTime(Mapa1.DTINICIAL),
                         DTFINAL = Convert.ToDateTime(Mapa1.DTFINAL).AddDays(1),
                         CODUSUARIOALT = Mapa1.CODUSUARIOALT,
-                        DTALTERACAO = DateTime.Now,
+                        DTALTERACAO = dataFechamento,
                     };
 
-                    result = connection.Execute(query, tipo2);
+                    result = connection.Execute(query, tipo2, transaction);
+
+                    transaction.Commit();
 
                     connection.Close();
                     connection.Dispose();

@@ -420,21 +420,20 @@ namespace DottiWebAPI.Services
                     LinhaCalculo.SUB_TOTOTAL = SubTotalReceber.ToString("N2", new CultureInfo("pt-BR"));
                     LinhaCalculo.ADIANTAMENTO = TotalAdiantamento == 0 ? "-" : "-"+TotalAdiantamento.ToString("N2", new CultureInfo("pt-BR"));
 
-                    var lstPercentualImpostoRenda = Helper.DLookup<ProvisoesDTO>
-                    ($"SELECT * FROM CPROVISOESVALORES WHERE VALOR <= {SubTotalReceber.ToString(CultureInfo.InvariantCulture)}");
+                    var lstPercentualImpostoRenda = HistoricoRetencaoIR.BuscarFaixas(SubTotalReceber, M);
 
                     decimal percentIR = 0;
                     if (lstPercentualImpostoRenda.Count() > 0)
                     {
                         foreach (var item in lstPercentualImpostoRenda)
                         {
-                            percentIR += Convert.ToDecimal(item.PERCENTUAL, CultureInfo.InvariantCulture);
+                            percentIR += item.Percentual;
                             if (percentIR == 0)
                             {
                                 return new ResponseDtoWithData<byte>
                                 {
                                     IsOk = false,
-                                    Error = $"O percentual do imposto de renda configurado para incidir acima de R$ {item.VALOR} não pode ser 0%."
+                                    Error = $"O percentual do imposto de renda configurado para incidir acima de R$ {item.Valor} não pode ser 0%."
                                 };
                             }
                         }
@@ -531,124 +530,95 @@ namespace DottiWebAPI.Services
         }
         
 
-        public ResponseDtoWithData<byte> gerarArquivoPdfBytesAgrupado( List<PeriodoDTO> socios)
+        public ResponseDtoWithData<byte> gerarArquivoPdfBytesAgrupado(List<PeriodoDTO> socios,
+            string? datainicial = null, string? datafinal = null)
         {
-            try 
+            try
             {
-                var TotalSocios = new List<RelatorioDistMapa1>();
+                if (socios == null || socios.Count == 0)
+                    throw new ArgumentException("Não foram encontrados períodos para gerar o relatório.");
 
-                foreach (var s in socios)
+                if (socios.Select(x => x.CODSOCIO).Distinct().Count() != 1)
+                    throw new ArgumentException("Gere um relatório por sócio.");
+
+                var cultura = CultureInfo.GetCultureInfo("pt-BR");
+                var periodos = socios.Select(x => DateTime.ParseExact(x.PERIODO!, "MM/yyyy", cultura)).ToList();
+                var inicio = string.IsNullOrWhiteSpace(datainicial) ? periodos.Min()
+                    : DateTime.ParseExact(datainicial, "dd/MM/yyyy", cultura);
+                var fim = string.IsNullOrWhiteSpace(datafinal) ? periodos.Max().AddMonths(1).AddDays(-1)
+                    : DateTime.ParseExact(datafinal, "dd/MM/yyyy", cultura);
+
+                if (inicio > fim) 
+                    throw new ArgumentException("A data inicial não pode ser maior que a final.");
+
+                var valores = new List<(DateTime Mes, decimal Bruto, decimal Adiantamentos, Mapa1DTO Mapa)>();
+
+                string? nome = null;
+
+                foreach (var s in socios.DistinctBy(x => new { x.CODMAPA, x.CODSOCIO }))
                 {
-                    var Mapa1 = _CadMapaInd.GetMapaInd(s.CODMAPA, s.CODSOCIO);
+                    var resultado = _CadMapaInd.GetMapaInd(s.CODMAPA, s.CODSOCIO);
 
-                    if (Mapa1.IsOk)
-                    {
-                        var TotaisSeparadosCgerencial = Mapa1.Data.FirstOrDefault()?.TOTAIS.ToList();
-                        var CCustoSeparadosNucleo = Mapa1.Data.FirstOrDefault()?.CENTROSCUSTO.GroupBy(x => x.CODNUCLEO).ToList();
+                    var mapa = resultado.Data?.FirstOrDefault();
 
-                        var TotaisdistSocios = Mapa1.Data.FirstOrDefault()?.DISTRIB.ToList();
-                        var TotaisdistSociosCC = Mapa1.Data.FirstOrDefault()?.DISTRIBCC.GroupBy(x => x.CODNUCLEO).ToList();
+                    if (!resultado.IsOk || mapa == null)
+                        throw new InvalidOperationException(resultado.Error ?? "Mapa não encontrado.");
+                    var total = mapa.DISTRIB.SingleOrDefault(x => x.ORIGEM == "TOTAL");
 
-                        var M = Mapa1.Data.FirstOrDefault().MAPA1;
+                    if (total == null) throw new InvalidOperationException("Total da distribuição do sócio não encontrado.");
+                    nome = total.NOME;
 
-                        var Relatorio2Dist = RelatorioDist2(TotaisdistSocios, TotaisdistSociosCC, TotaisSeparadosCgerencial, CCustoSeparadosNucleo);
+                    // Usa a competência do mapa, não a descrição enviada pelo navegador.
+                    var competencia = DateTime.ParseExact(mapa.MAPA1.DTINICIAL!, "dd/MM/yyyy", cultura);
 
-                        var Adiant = new List<AdiantamentosDTO>();
+                    var mes = new DateTime(competencia.Year, competencia.Month, 1);
 
-                        if (Relatorio2Dist.FirstOrDefault().ADIANTAMENTO == 1)
-                        {
-                            Adiant = Helper.DLookup<AdiantamentosDTO>($@"SELECT 
-                            CODADIANTAMENTO,
-                            CODSOCIO,
-                            MOTIVO,
-                            REPLACE(FORMAT(VALOR, 'N2', 'pt-BR'), 'R$', '') AS VALOR,
-                            VALOR as VALORD,
-                            CONVERT(varchar, DATA, 103) AS DATA,
-                            CODUSUARIOCAD,
-                            CONVERT(varchar, DTCRIACAO, 103) AS DTCRIACAO,
-                            CODUSUARIOALT,
-                            CONVERT(varchar, DTALTERACAO, 103) AS DTALTERACAO
-                        FROM CADIANTAMENTOS
-                        " +
-                                $"where CODSOCIO = '{Relatorio2Dist.FirstOrDefault().CODSOCIO}' AND " +
-                                $"(DATA >= '{M.DTINICIAL}' and DATA < '{Convert.ToDateTime(M.DTFINAL).AddDays(1).ToString("dd/MM/yyyy")}')");
+                    if (mes < new DateTime(inicio.Year, inicio.Month, 1) ||
+                        mes > new DateTime(fim.Year, fim.Month, 1))
+                        throw new ArgumentException("O mapa está fora do período solicitado.");
 
-                            if (Adiant.Count() > 0)
-                            {
-                                foreach (var v in Relatorio2Dist.Where(x => x.ORIGEM == "TOTAL"))
-                                {
-                                    v.VALOR = v.VALOR - Adiant.Sum(x => x.VALORD);
-
-                                    foreach (var c in v.CENTROSCUSTO.Where(x => x.NUCLEO == "TOTAL"))
-                                    {
-                                        c.VALORFORMAT = v.VALOR.ToString("N2", new CultureInfo("pt-BR")) + "*";
-                                    }
-                                }
-                            }
-                        }
-
-                        var Report = Relatorio2Dist.Where(x => x.ORIGEM == "TOTAL").FirstOrDefault();
-
-                        Report.DESCMAPA = s.PERIODO;
-
-                        TotalSocios.Add(Report);
-
-                    }
-                    else
-                    {
-                        return new ResponseDtoWithData<byte>
-                        {
-                            IsOk = false,
-                            Error = Mapa1.Error
-                        };
-                    }
+                    var adiantamentos = total.ADIANTAMENTO == 1
+                        ? Helper.BuscarAdiantamentos(s.CODSOCIO.ToString(), mapa.MAPA1.DTINICIAL!, mapa.MAPA1.DTFINAL!) : 0;
+                    valores.Add((mes, total.TOTAIS, adiantamentos, mapa.MAPA1));
                 }
 
-                var periodo = $"{socios.FirstOrDefault().PERIODO} à " +
-                            $"{socios.LastOrDefault().PERIODO}";
-
-                byte[] ByteReport;
-                var webreport = new WebReport();
-                var arquivoReport = Path.Combine(".\\Report", "MapaIndAgrupadoReport.frx");
-
-                webreport.Report.Load(arquivoReport);
-                webreport.Report.Dictionary.RegisterBusinessObject(TotalSocios, "LstTotalSocios", 10, true);
-                webreport.Report.SetParameterValue("Socio", TotalSocios.FirstOrDefault().SOCIO);
-                webreport.Report.SetParameterValue("Periodo", periodo);
-                webreport.Report.Save(arquivoReport);
-                webreport.Report.Prepare();
-
-                using MemoryStream stream = new MemoryStream();
-                webreport.Report.Export(new PDFSimpleExport(), stream);
-                stream.Flush();
-                ByteReport = stream.ToArray();
-                webreport.Report.Clear();
-                webreport.Report.Dispose();
-                webreport.Report = null;
-
-                return new ResponseDtoWithData<byte>
+                // A faixa de IR incide sobre o bruto mensal, como no mapa individual.
+                var meses = valores.GroupBy(x => x.Mes).Select(grupo =>
                 {
-                    IsOk = true,
-                    Data = ByteReport.ToList()
-                };
+                    var bruto = grupo.Sum(x => x.Bruto);
+                    // Mapas com a mesma configuração são somados antes de aplicar a faixa.
+                    // Se configurações diferentes coincidirem no mês, cada uma preserva seu IR.
+                    var calculos = grupo.GroupBy(x => x.Mapa.FECHADO ? x.Mapa.IR_FAIXAS : null)
+                        .Select(faixa =>
+                        {
+                            var baseFaixa = faixa.Sum(x => x.Bruto);
+                            var faixasVigentes = HistoricoRetencaoIR.BuscarFaixas(decimal.MaxValue, faixa.First().Mapa);
+                            var percentual = faixasVigentes.Where(x => x.Valor <= baseFaixa).Sum(x => x.Percentual);
+                            decimal acumulado = 0;
+                            var configuradas = faixasVigentes.Select(x => acumulado += x.Percentual).ToArray();
 
+                            return new { Percentual = percentual,
+                                Configuradas = configuradas,
+                                IR = decimal.Round(baseFaixa * percentual / 100, 2, MidpointRounding.ToEven) };
+
+                        }).ToList();
+
+                    return new DistribuicaoMensal(grupo.Key, decimal.Round(bruto, 2), calculos.Sum(x => x.IR),
+                        decimal.Round(grupo.Sum(x => x.Adiantamentos), 2),
+                        calculos.Select(x => x.Percentual).Where(x => x != 0).Distinct().ToArray(),
+                        calculos.SelectMany(x => x.Configuradas).Where(x => x != 0).Distinct().ToArray());
+
+                }).ToList();
+
+                var bytes = RelatorioMensalPdf.Gerar(Path.Combine("Report", "MapaIndAgrupadoReport.frx"),
+                    nome ?? socios[0].NOME ?? "Sócio", inicio, fim, meses);
+                return new ResponseDtoWithData<byte> { IsOk = true, Data = bytes.ToList() };
             }
             catch (Exception ex)
             {
-                return new ResponseDtoWithData<byte>
-                {
-                    IsOk = false,
-                    Error = ex.Message
-                };
+                return new ResponseDtoWithData<byte> { IsOk = false, Error = ex.Message };
             }
-            finally
-            {
-                GC.Collect();
-                GC.WaitForPendingFinalizers();
-            }
-
         }
-
 
         public List<RelatorioMapa1> RelatorioGeral1(List<Mapa1TotaisDTO> TotaisSeparadosCgerencial, List<IGrouping<string?, Mapa1CentroCustoDTO>> CCustoSeparadosNucleo)
         {

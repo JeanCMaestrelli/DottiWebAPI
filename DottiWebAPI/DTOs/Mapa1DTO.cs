@@ -12,6 +12,8 @@
         public bool FECHADO { get; set; }
         public bool ESCOLHIDO { get; set; }
         public bool REABRIR { get; set; }
+        public string? IR_FAIXAS { get; set; }
+        public bool? IR_FAIXAS_ESTIMADAS { get; set; }
     }
 
     public class MapaIndDTO

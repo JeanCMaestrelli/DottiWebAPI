@@ -162,7 +162,7 @@ namespace DottiWebAPI.Repository.Login
                     string query = $"select CODIGO, " +
                         $"FORMAT(DTINICIAL, 'dd/MM/yyyy') AS DTINICIAL, " +
                         $"FORMAT(DTFINAL, 'dd/MM/yyyy') AS DTFINAL, " +
-                        $"CODUSUARIOCAD, DTCRIACAO, CODUSUARIOALT, DTALTERACAO " +
+                        $"CODUSUARIOCAD, DTCRIACAO, CODUSUARIOALT, DTALTERACAO, FECHADO, IR_FAIXAS, IR_FAIXAS_ESTIMADAS " +
                         $"from MAPA1 where CODIGO = '{codigo}';";
 
                     var mapa1 = connection.Query<Mapa1DTO>(query);

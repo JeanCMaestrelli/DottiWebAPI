@@ -366,12 +366,13 @@ namespace DottiWebAPI.Controllers
         [HttpPost]
         [Route("ExportarPdfAgrupado")]
         [Authorize]
-        public ActionResult<Mapa1DTO> ExportarPdfAgrupado([FromBody] List<PeriodoDTO> socios)
+        public ActionResult<Mapa1DTO> ExportarPdfAgrupado([FromBody] List<PeriodoDTO> socios,
+            [FromQuery] string? datainicial = null, [FromQuery] string? datafinal = null)
         {
 
             try
             {
-                var arquivo = _pdfService.gerarArquivoPdfBytesAgrupado(socios);
+                var arquivo = _pdfService.gerarArquivoPdfBytesAgrupado(socios, datainicial, datafinal);
 
                 if(arquivo.IsOk)
                 {

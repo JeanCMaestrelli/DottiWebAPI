@@ -1,4 +1,4 @@
-﻿using Microsoft.IdentityModel.Tokens;
+using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -25,6 +25,7 @@ namespace DottiWebAPI.Service
                     Subject = new ClaimsIdentity(new[]
                     {
                         new Claim(ClaimTypes.Name, usuario.NOME),
+                        new Claim(ClaimTypes.NameIdentifier, usuario.CODUSUARIOS),
                         new Claim(ClaimTypes.Role, usuario.PERFILACESSO.PERFIL)
                     }),
                     Expires = DateTime.UtcNow.AddHours(8),
