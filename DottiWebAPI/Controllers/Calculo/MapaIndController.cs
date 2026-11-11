@@ -1,4 +1,4 @@
-﻿
+
 
 using DottiWebAPI.DTOs;
 using DottiWebAPI.Interfaces.Cadastros;
@@ -395,6 +395,19 @@ namespace DottiWebAPI.Controllers
             }
         }
 
+
+        [HttpPost]
+        [Route("ExportarExcelAgrupado")]
+        [Authorize]
+        public IActionResult ExportarExcelAgrupado([FromBody] List<PeriodoDTO> socios,
+            [FromQuery] string? datainicial = null, [FromQuery] string? datafinal = null)
+        {
+            var arquivo = _pdfService.gerarArquivoExcelBytesAgrupado(socios, datainicial, datafinal);
+            if (!arquivo.IsOk) return BadRequest(new { message = arquivo.Error });
+            return File(arquivo.Data.ToArray(),
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "Relatorio_Mensal_Socios.xlsx");
+        }
 
         //####################################################### IMAGEM #########################################################
         [HttpPost]
